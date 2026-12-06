@@ -3,16 +3,28 @@
 @tailwind utilities;
 
 @layer base {
-  html, body {
-    overflow-x: hidden;
-  }
+  html,
   body {
-    @apply bg-slate-50 text-slate-800 antialiased;
+    overflow-x: hidden;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background-color: #f8fafc;
+    color: #1e293b;
+  }
+
+  /* WCAG 2.2 AA Focus-Visible Ring (shadow.3) */
+  *:focus-visible {
+    outline: 2px solid #0070cc;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 2px #e0effe;
+    transition: box-shadow 150ms ease-out, outline-color 150ms ease-out;
   }
 }
 
 @layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
@@ -42,10 +54,13 @@
   body * {
     visibility: hidden;
   }
+  #printable-document,
+  #printable-document *,
   #printable-receipt,
   #printable-receipt * {
     visibility: visible;
   }
+  #printable-document,
   #printable-receipt {
     position: absolute;
     left: 0;
