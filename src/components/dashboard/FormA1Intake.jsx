@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { validateStudentRow, aggregateFormASummary, formatRupiah } from '../../utils/sopValidators';
 import { GnotaButton, StatusBadge } from '../ui/GnotaPrimitives';
+import FormA1Modal from '../modals/FormA1Modal';
 import {
   Plus,
   FileSpreadsheet,
@@ -12,6 +13,7 @@ import {
   CheckCircle2,
   Trash2,
   X,
+  Edit3,
 } from 'lucide-react';
 
 const SIMULATED_EXCEL_BATCH = [
@@ -65,6 +67,7 @@ export default function FormA1Intake() {
   const { schools, students, setStudents, tahunAjaran, showToast, logAuditEvent } = useApp();
   const [selectedNpsn, setSelectedNpsn] = useState(schools[0]?.npsn || '20300412');
   const [excelModalOpen, setExcelModalOpen] = useState(false);
+  const [formModal, setFormModal] = useState({ open: false, mode: 'create' });
 
   const activeSchool = schools.find((s) => s.npsn === selectedNpsn) || schools[0];
   const schoolRows = useMemo(
@@ -168,7 +171,23 @@ export default function FormA1Intake() {
             Validasi otomatis duplikat NISN/NIK, blokir penerima PIP/PKH, kunci pekerjaan &ldquo;Almarhum&rdquo;, dan deteksi anomali usia.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <GnotaButton
+            variant="secondary"
+            size="sm"
+            onClick={() => setFormModal({ open: true, mode: 'edit' })}
+          >
+            <Edit3 className="w-3.5 h-3.5" />
+            Edit Sekolah (Modal)
+          </GnotaButton>
+          <GnotaButton
+            variant="secondary"
+            size="sm"
+            onClick={() => setFormModal({ open: true, mode: 'create' })}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Input Baru (Modal)
+          </GnotaButton>
           <GnotaButton
             variant="secondary"
             size="sm"
@@ -558,6 +577,13 @@ export default function FormA1Intake() {
           </div>
         </div>
       )}
+
+      <FormA1Modal
+        isOpen={formModal.open}
+        mode={formModal.mode}
+        initialSchool={formModal.mode === 'edit' ? activeSchool : null}
+        onClose={() => setFormModal({ open: false, mode: 'create' })}
+      />
     </div>
   );
 }

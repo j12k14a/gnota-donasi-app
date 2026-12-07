@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatRupiah } from '../../utils/sopValidators';
-import { StatusBadge } from '../ui/GnotaPrimitives';
-import { ChevronDown, ChevronRight, Building2, User } from 'lucide-react';
+import { formatRupiah } from '../../utils/gnotaMath';
+import { StatusBadge, GnotaButton } from '../ui/GnotaPrimitives';
+import DonasiUtkModal from '../modals/DonasiUtkModal';
+import { ChevronDown, ChevronRight, Building2, User, Edit3 } from 'lucide-react';
 
 export default function MasterOtaView() {
-  const { donors } = useApp();
+  const { donors, donations } = useApp();
   const [expandedIds, setExpandedIds] = useState({ 'OTA-PAY-001': true });
+  const [editDonation, setEditDonation] = useState(null);
 
   const toggleExpand = (id) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -88,7 +90,17 @@ export default function MasterOtaView() {
                         <div className="text-[11px] text-[#64748b]">{d.email}</div>
                       </td>
                       <td className="py-2.5 px-4 text-right font-bold tabular-nums">
-                        {formatRupiah(d.totalKomitmen)}
+                        <div>{formatRupiah(d.totalKomitmen)}</div>
+                        <GnotaButton
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => {
+                            const linked = donations.find((trx) => trx.donorCanonicalId === d.canonicalId);
+                            if (linked) setEditDonation(linked);
+                          }}
+                        >
+                          <Edit3 className="w-3 h-3" /> Kelola
+                        </GnotaButton>
                       </td>
                     </tr>
 
@@ -127,6 +139,13 @@ export default function MasterOtaView() {
           </table>
         </div>
       </div>
+
+      <DonasiUtkModal
+        isOpen={Boolean(editDonation)}
+        mode="edit"
+        initialDonation={editDonation}
+        onClose={() => setEditDonation(null)}
+      />
     </div>
   );
 }

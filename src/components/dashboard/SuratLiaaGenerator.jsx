@@ -2,27 +2,13 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatRupiah } from '../../utils/sopValidators';
 import { GnotaButton, StatusBadge } from '../ui/GnotaPrimitives';
-import { Lock, Printer, Archive, CheckCircle2, X } from 'lucide-react';
+import SuratLiaaModal from '../modals/SuratLiaaModal';
+import { Lock, Printer, Archive, CheckCircle2, X, Edit3 } from 'lucide-react';
 
 export default function SuratLiaaGenerator() {
-  const { liaaList, setLiaaList, students, showToast, logAuditEvent } = useApp();
+  const { liaaList, students, showToast } = useApp();
   const [previewLiaa, setPreviewLiaa] = useState(null);
-
-  const handleGenerateLiaa = (liaa) => {
-    if (!liaa.e2Verified) return;
-    setLiaaList((prev) =>
-      prev.map((item) =>
-        item.id === liaa.id
-          ? { ...item, generatedAt: '2026-08-12', status: 'Terkirim ke OTA' }
-          : item
-      )
-    );
-    logAuditEvent('GENERATE_SURAT_LIAA', liaa.liaaNo, { status: liaa.status }, {
-      status: 'Terkirim ke OTA',
-      generatedAt: '2026-08-12',
-    });
-    showToast(`Surat LIAA ${liaa.liaaNo} diterbitkan dengan kunci baris DB.`, 'success');
-  };
+  const [modalState, setModalState] = useState({ open: false, mode: 'create', liaa: null });
 
   return (
     <div className="space-y-4">
@@ -115,16 +101,21 @@ export default function SuratLiaaGenerator() {
                   <Printer className="w-3.5 h-3.5" />
                   Pratinjau LIAA &amp; Detil AA
                 </GnotaButton>
-                {liaa.status !== 'Terkirim ke OTA' && (
-                  <GnotaButton
-                    size="sm"
-                    variant="primary"
-                    disabled={!liaa.e2Verified}
-                    onClick={() => handleGenerateLiaa(liaa)}
-                  >
-                    Terbitkan Surat LIAA
-                  </GnotaButton>
-                )}
+                <GnotaButton
+                  size="sm"
+                  variant={liaa.status === 'Terkirim ke OTA' ? 'secondary' : 'primary'}
+                  disabled={!liaa.e2Verified}
+                  onClick={() =>
+                    setModalState({
+                      open: true,
+                      mode: liaa.status === 'Terkirim ke OTA' ? 'edit' : 'create',
+                      liaa,
+                    })
+                  }
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  {liaa.status === 'Terkirim ke OTA' ? 'Edit Surat LIAA' : 'Terbitkan Surat LIAA'}
+                </GnotaButton>
               </div>
             </div>
           );
@@ -185,6 +176,13 @@ export default function SuratLiaaGenerator() {
           </div>
         </div>
       )}
+
+      <SuratLiaaModal
+        isOpen={modalState.open}
+        mode={modalState.mode}
+        initialLiaa={modalState.liaa}
+        onClose={() => setModalState({ open: false, mode: 'create', liaa: null })}
+      />
     </div>
   );
 }

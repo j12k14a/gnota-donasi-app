@@ -1,66 +1,13 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatRupiah } from '../../utils/sopValidators';
-import { GnotaButton, StatusBadge, GnotaInput } from '../ui/GnotaPrimitives';
-import { AlertCircle, CheckCircle2, FileUp, X } from 'lucide-react';
+import { formatRupiah } from '../../utils/gnotaMath';
+import { GnotaButton, StatusBadge } from '../ui/GnotaPrimitives';
+import FormE2Modal from '../modals/FormE2Modal';
+import { AlertCircle, CheckCircle2, FileUp, Edit3 } from 'lucide-react';
 
 export default function MonitoringE2() {
-  const { formE2List, setFormE2List, setLiaaList, showToast, logAuditEvent } = useApp();
+  const { formE2List } = useApp();
   const [selectedE2, setSelectedE2] = useState(null);
-  const [pdfName, setPdfName] = useState('FORM_E2_TERVERIFIKASI.pdf');
-  const [returnedCount, setReturnedCount] = useState(0);
-
-  const openVerifyModal = (e2) => {
-    setSelectedE2(e2);
-    setPdfName(`FORM_E2_${e2.schoolNpsn}_SIGNED.pdf`);
-    setReturnedCount(e2.returnedCount);
-  };
-
-  const handleVerifyE2 = (e) => {
-    e.preventDefault();
-    if (!selectedE2) return;
-    const unitNet = selectedE2.tier === 'SD' ? 225000 : selectedE2.tier === 'SMP' ? 275000 : 425000;
-    const adjReturned = Math.max(0, Number(returnedCount) || 0);
-    const adjReceived = selectedE2.totalStudents - adjReturned;
-    const adjAmount = adjReturned * unitNet;
-
-    setFormE2List((prev) =>
-      prev.map((item) =>
-        item.id === selectedE2.id
-          ? {
-              ...item,
-              receivedCount: adjReceived,
-              returnedCount: adjReturned,
-              returnedAmount: adjAmount,
-              signedE2Pdf: pdfName,
-              status: 'Terverifikasi',
-            }
-          : item
-      )
-    );
-
-    // Unlock linked Surat LIAA in Stage 5
-    setLiaaList((prev) =>
-      prev.map((l) =>
-        l.e2Id === selectedE2.id
-          ? { ...l, e2Verified: true, status: 'Siap Generate' }
-          : l
-      )
-    );
-
-    logAuditEvent('VERIFY_FORM_E2', `${selectedE2.id} (${selectedE2.schoolNama})`, {
-      status: selectedE2.status,
-      returnedCount: selectedE2.returnedCount,
-    }, {
-      status: 'Terverifikasi',
-      receivedCount: adjReceived,
-      returnedCount: adjReturned,
-      signedE2Pdf: pdfName,
-    });
-
-    showToast(`Form E-2 ${selectedE2.schoolNama} terverifikasi. Surat LIAA kini terbuka.`, 'success');
-    setSelectedE2(null);
-  };
 
   return (
     <div className="space-y-4">
@@ -132,14 +79,21 @@ export default function MonitoringE2() {
                     )}
                   </td>
                   <td className="py-2.5 px-3 text-center">
-                    {e2.status !== 'Terverifikasi' ? (
-                      <GnotaButton size="xs" variant="primary" onClick={() => openVerifyModal(e2)}>
-                        <FileUp className="w-3 h-3" />
-                        Verifikasi E-2
-                      </GnotaButton>
-                    ) : (
-                      <span className="text-[11px] font-semibold text-[#15803d]">Tervalidasi</span>
-                    )}
+                    <GnotaButton
+                      size="xs"
+                      variant={e2.status === 'Terverifikasi' ? 'secondary' : 'primary'}
+                      onClick={() => setSelectedE2(e2)}
+                    >
+                      {e2.status === 'Terverifikasi' ? (
+                        <>
+                          <Edit3 className="w-3 h-3" /> Edit E-2
+                        </>
+                      ) : (
+                        <>
+                          <FileUp className="w-3 h-3" /> Verifikasi E-2
+                        </>
+                      )}
+                    </GnotaButton>
                   </td>
                 </tr>
               ))}
@@ -148,42 +102,11 @@ export default function MonitoringE2() {
         </div>
       </div>
 
-      {/* Modal: Verify Form E-2 & Adjustment */}
-      {selectedE2 && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="bg-white rounded-[12px] border border-[#e5e7eb] shadow-2 max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[16px] font-bold text-[#1e293b]">
-                Verifikasi Form E-2 ({selectedE2.schoolNama})
-              </h3>
-              <button type="button" onClick={() => setSelectedE2(null)} className="p-1 text-[#64748b]">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleVerifyE2} className="space-y-3 text-[12px]">
-              <GnotaInput
-                label="Jumlah Paket Tidak Diambil / Dikembalikan (Retur)"
-                type="number"
-                min={0}
-                max={selectedE2.totalStudents}
-                value={returnedCount}
-                onChange={(e) => setReturnedCount(e.target.value)}
-                tabular
-                hint={`Total alokasi awal: ${selectedE2.totalStudents} siswa.`}
-              />
-              <GnotaInput
-                label="Nama File Scan PDF Form E-2 Bertanda Tangan"
-                value={pdfName}
-                onChange={(e) => setPdfName(e.target.value)}
-              />
-              <div className="flex justify-end gap-2 pt-2">
-                <GnotaButton variant="secondary" onClick={() => setSelectedE2(null)}>Batal</GnotaButton>
-                <GnotaButton type="submit" variant="primary">Simpan &amp; Buka Kunci LIAA</GnotaButton>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <FormE2Modal
+        isOpen={Boolean(selectedE2)}
+        initialE2={selectedE2}
+        onClose={() => setSelectedE2(null)}
+      />
     </div>
   );
 }

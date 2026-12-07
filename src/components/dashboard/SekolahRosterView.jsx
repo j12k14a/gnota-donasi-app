@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StatusBadge, GnotaButton } from '../ui/GnotaPrimitives';
-import { Search, Plus } from 'lucide-react';
+import FormA1Modal from '../modals/FormA1Modal';
+import { Search, Plus, Edit3 } from 'lucide-react';
 
 export default function SekolahRosterView() {
-  const { schools, students, navigateTo } = useApp();
+  const { schools, students } = useApp();
   const [search, setSearch] = useState('');
   const [tierFilter, setTierFilter] = useState('ALL');
+  const [modalState, setModalState] = useState({ open: false, mode: 'create', school: null });
 
   const filteredStudents = students.filter((st) => {
     const school = schools.find((s) => s.npsn === st.schoolNpsn);
@@ -31,7 +33,11 @@ export default function SekolahRosterView() {
             Daftar sekolah terverifikasi beserta status alokasi Kode OTA dan penyaluran Form E-2.
           </p>
         </div>
-        <GnotaButton variant="primary" size="sm" onClick={() => navigateTo('dashboard', 'form-a1-intake')}>
+        <GnotaButton
+          variant="primary"
+          size="sm"
+          onClick={() => setModalState({ open: true, mode: 'create', school: null })}
+        >
           <Plus className="w-3.5 h-3.5" />
           Input Usulan Form A/A-1
         </GnotaButton>
@@ -53,7 +59,16 @@ export default function SekolahRosterView() {
               </div>
               <div className="pt-2 border-t border-[#e5e7eb] flex items-center justify-between text-[11px]">
                 <span className="font-semibold tabular-nums">{count} Anak Asuh</span>
-                {s.muslimOnlyEligible && <StatusBadge status="info">Layak Zakat</StatusBadge>}
+                <div className="flex items-center gap-1.5">
+                  {s.muslimOnlyEligible && <StatusBadge status="info">Layak Zakat</StatusBadge>}
+                  <button
+                    type="button"
+                    onClick={() => setModalState({ open: true, mode: 'edit', school: s })}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-[#e2e8f0] text-[#0059a4] font-semibold hover:bg-[#f0f7ff]"
+                  >
+                    <Edit3 className="w-3 h-3" /> Edit
+                  </button>
+                </div>
               </div>
             </div>
           );
@@ -146,6 +161,13 @@ export default function SekolahRosterView() {
           </table>
         </div>
       </div>
+
+      <FormA1Modal
+        isOpen={modalState.open}
+        mode={modalState.mode}
+        initialSchool={modalState.school}
+        onClose={() => setModalState({ open: false, mode: 'create', school: null })}
+      />
     </div>
   );
 }

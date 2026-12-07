@@ -1,62 +1,19 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { BUCKET_LABELS } from '../../data/mockGnotaData';
-import { calculateFundSplit, formatRupiah } from '../../utils/sopValidators';
-import { GnotaButton, StatusBadge, GnotaInput } from '../ui/GnotaPrimitives';
-import { Plus, Printer, X, CheckCircle2 } from 'lucide-react';
+import { formatRupiah } from '../../utils/gnotaMath';
+import { GnotaButton, StatusBadge } from '../ui/GnotaPrimitives';
+import DonasiUtkModal from '../modals/DonasiUtkModal';
+import { Plus, Printer, Edit3, CheckCircle2 } from 'lucide-react';
 
 export default function DonasiKuitansiView() {
-  const { donations, setDonations, donors, tahunAjaran, tahap, kantongDana, showToast, logAuditEvent } = useApp();
-  const [modalOpen, setModalOpen] = useState(false);
+  const { donations, kantongDana } = useApp();
+  const [modalState, setModalState] = useState({ open: false, mode: 'create', donation: null });
   const [previewDoc, setPreviewDoc] = useState(null);
-
-  const [donorId, setDonorId] = useState(donors[0]?.canonicalId || 'OTA-PAY-001');
-  const [tier, setTier] = useState('SD');
-  const [bucket, setBucket] = useState('RESTRICTED_AID');
-  const [grossNominal, setGrossNominal] = useState(2500000);
-
-  const liveSplit = useMemo(
-    () => calculateFundSplit(grossNominal, tier, bucket, tahunAjaran),
-    [grossNominal, tier, bucket, tahunAjaran]
-  );
 
   const visibleDonations = donations.filter(
     (d) => kantongDana === 'ALL' || d.bucket === kantongDana
   );
-
-  const handleRecordDonation = (e) => {
-    e.preventDefault();
-    const donor = donors.find((d) => d.canonicalId === donorId) || donors[0];
-    const seq = String(donations.length + 1).padStart(3, '0');
-    const newRec = {
-      id: `TRX-2026-${seq}`,
-      utkNo: `UTK/2026/08/${seq}`,
-      kuitansiNo: `KWT/GNOTA/2026/${seq}`,
-      donorCanonicalId: donor.canonicalId,
-      donorNama: donor.nama,
-      kodeAlokasi: donor.kodeAlokasi,
-      tahunAjaran,
-      tahap,
-      tanggal: '2026-08-12',
-      tier,
-      bucket,
-      grossNominal: Number(grossNominal),
-      unitCount: liveSplit.unitCount,
-      netAid: liveSplit.netAid,
-      opsFee: liveSplit.opsFee,
-      sisaOps: liveSplit.sisaOps,
-      status: 'Terverifikasi',
-    };
-
-    setDonations((prev) => [newRec, ...prev]);
-    logAuditEvent('CREATE_DONATION_UTK', newRec.kuitansiNo, null, {
-      grossNominal: newRec.grossNominal,
-      bucket: newRec.bucket,
-      unitCount: newRec.unitCount,
-    });
-    setModalOpen(false);
-    showToast(`Kuitansi ${newRec.kuitansiNo} tercatat (${newRec.unitCount} Unit ${tier}).`, 'success');
-  };
 
   return (
     <div className="space-y-4">
@@ -69,7 +26,11 @@ export default function DonasiKuitansiView() {
             Pemisahan otomatis Dana Bantuan AA, Biaya Operasional (Rp 25rb/unit), Zakat (0% Ops), Donasi Umum, dan Sisa Dana ke Operasional.
           </p>
         </div>
-        <GnotaButton variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+        <GnotaButton
+          variant="primary"
+          size="sm"
+          onClick={() => setModalState({ open: true, mode: 'create', donation: null })}
+        >
           <Plus className="w-3.5 h-3.5" />
           Catat Transfer &amp; Terbitkan Kuitansi
         </GnotaButton>
@@ -89,7 +50,7 @@ export default function DonasiKuitansiView() {
                 <th className="py-2.5 px-3 font-semibold text-right">Net Aid (Unit)</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Ops (25k)</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Sisa ke Ops</th>
-                <th className="py-2.5 px-3 font-semibold text-center">Dokumen</th>
+                <th className="py-2.5 px-3 font-semibold text-center">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e2e8f0]">
@@ -121,10 +82,18 @@ export default function DonasiKuitansiView() {
                   <td className="py-2.5 px-3 text-right tabular-nums text-[#0059a4] font-semibold">
                     {formatRupiah(d.sisaOps)}
                   </td>
-                  <td className="py-2.5 px-3 text-center">
+                  <td className="py-2.5 px-3 text-center space-x-1 whitespace-nowrap">
+                    <GnotaButton
+                      size="xs"
+                      variant="secondary"
+                      onClick={() => setModalState({ open: true, mode: 'edit', donation: d })}
+                    >
+                      <Edit3 className="w-3 h-3" />
+                      Edit
+                    </GnotaButton>
                     <GnotaButton size="xs" variant="secondary" onClick={() => setPreviewDoc(d)}>
                       <Printer className="w-3 h-3" />
-                      UTK/Kuitansi
+                      UTK
                     </GnotaButton>
                   </td>
                 </tr>
@@ -134,94 +103,13 @@ export default function DonasiKuitansiView() {
         </div>
       </div>
 
-      {/* Modal: Catat Donasi Baru */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="bg-white rounded-[12px] border border-[#e5e7eb] shadow-2 max-w-lg w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[16px] font-bold text-[#1e293b]">Catat Transfer Masuk (Surat UTK &amp; Kuitansi)</h3>
-              <button type="button" onClick={() => setModalOpen(false)} className="p-1 text-[#64748b]" aria-label="Tutup">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleRecordDonation} className="space-y-3 text-[12px]">
-              <div>
-                <label className="block font-semibold text-[#1e293b] mb-1">Orang Tua Asuh (Canonical Donor ID)</label>
-                <select
-                  value={donorId}
-                  onChange={(e) => setDonorId(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
-                >
-                  {donors.map((dn) => (
-                    <option key={dn.canonicalId} value={dn.canonicalId}>
-                      {dn.canonicalId} — {dn.nama} ({dn.kodeAlokasi})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-[#1e293b] mb-1">Jenjang Target</label>
-                  <select
-                    value={tier}
-                    onChange={(e) => setTier(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
-                  >
-                    <option value="SD">SD (225k + 25k = 250k)</option>
-                    <option value="SMP">SMP (275k + 25k = 300k)</option>
-                    <option value="SMA">SMA (425k + 25k = 450k)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-semibold text-[#1e293b] mb-1">Kantong Dana</label>
-                  <select
-                    value={bucket}
-                    onChange={(e) => setBucket(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
-                  >
-                    <option value="RESTRICTED_AID">1. Restricted Student Aid</option>
-                    <option value="ZAKAT">3. Zakat (0% Ops, Muslim Only)</option>
-                    <option value="DONASI_UMUM">4. Donasi Umum</option>
-                  </select>
-                </div>
-              </div>
-              <GnotaInput
-                label="Nominal Transfer Bruto (IDR)"
-                type="number"
-                value={grossNominal}
-                onChange={(e) => setGrossNominal(Number(e.target.value))}
-                tabular
-              />
-
-              {/* Live 5-Bucket Calculator Preview */}
-              <div className="p-3 rounded-[8px] bg-[#f0f7ff] border border-[#b9dffe] space-y-1 tabular-nums">
-                <div className="font-bold text-[#0059a4]">Kalkulasi Segregasi Otomatis ({tahunAjaran})</div>
-                <div className="flex justify-between">
-                  <span>Jumlah Anak Asuh ({tier}):</span>
-                  <span className="font-bold">{liveSplit.unitCount} Anak</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Net Student Aid:</span>
-                  <span className="font-bold text-[#15803d]">{formatRupiah(liveSplit.netAid)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Biaya Operasional:</span>
-                  <span className="font-bold">{formatRupiah(liveSplit.opsFee)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Sisa Dana ke Operasional (Kantong 5):</span>
-                  <span className="font-bold text-[#0059a4]">{formatRupiah(liveSplit.sisaOps)}</span>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <GnotaButton variant="secondary" onClick={() => setModalOpen(false)}>Batal</GnotaButton>
-                <GnotaButton type="submit" variant="primary">Simpan &amp; Terbitkan Kuitansi</GnotaButton>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <DonasiUtkModal
+        isOpen={modalState.open}
+        mode={modalState.mode}
+        initialDonation={modalState.donation}
+        onClose={() => setModalState({ open: false, mode: 'create', donation: null })}
+        onOpenPrint={(doc) => setPreviewDoc(doc)}
+      />
 
       {/* Print-Preview Drawer for Surat UTK & Kuitansi */}
       {previewDoc && (

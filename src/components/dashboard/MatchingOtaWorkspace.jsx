@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { getTariffsForYear, formatRupiah } from '../../utils/sopValidators';
 import { GnotaButton, StatusBadge } from '../ui/GnotaPrimitives';
+import MemoKetuaModal from '../modals/MemoKetuaModal';
 import { GitMerge, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
 
 export default function MatchingOtaWorkspace() {
@@ -21,6 +22,7 @@ export default function MatchingOtaWorkspace() {
   const [selectedDonationId, setSelectedDonationId] = useState(donations[0]?.id || '');
   const [selectedNpsn, setSelectedNpsn] = useState(schools[0]?.npsn || '');
   const [allocCount, setAllocCount] = useState(10);
+  const [memoModalOpen, setMemoModalOpen] = useState(false);
 
   const selectedDonation = donations.find((d) => d.id === selectedDonationId) || donations[0];
   const selectedSchool = schools.find((s) => s.npsn === selectedNpsn) || schools[0];
@@ -187,9 +189,9 @@ export default function MatchingOtaWorkspace() {
             size="md"
             className="w-full"
             disabled={isZakatViolation}
-            onClick={handleCreateMemo}
+            onClick={() => setMemoModalOpen(true)}
           >
-            <span>Buat Draft Memo Ketua</span>
+            <span>Buat Draft Memo Ketua (Konfirmasi 2-Langkah)</span>
             <ArrowRight className="w-4 h-4" />
           </GnotaButton>
         </div>
@@ -234,6 +236,17 @@ export default function MatchingOtaWorkspace() {
           </div>
         </div>
       </div>
+
+      <MemoKetuaModal
+        isOpen={memoModalOpen}
+        mode="create"
+        presetMatch={{
+          kodeAlokasi: selectedDonation?.kodeAlokasi,
+          schoolNpsn: selectedSchool?.npsn,
+          studentCount: allocCount,
+        }}
+        onClose={() => setMemoModalOpen(false)}
+      />
     </div>
   );
 }

@@ -1,20 +1,9 @@
-import { TAHUN_AJARAN_CONFIG } from '../data/mockGnotaData';
+import { formatRupiah, getTariffsForYear, calculateDonationSplit } from './gnotaMath';
 
-export function formatRupiah(value) {
-  const num = Number(value) || 0;
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num);
-}
+export { formatRupiah, getTariffsForYear };
 
-export function getTariffsForYear(tahunAjaran) {
-  return (
-    TAHUN_AJARAN_CONFIG.find((t) => t.tahunAjaran === tahunAjaran) ||
-    TAHUN_AJARAN_CONFIG[0]
-  );
+export function calculateFundSplit(grossAmount, tier = 'SD', bucket = 'RESTRICTED_AID', tahunAjaran = 'TA 2026/2027') {
+  return calculateDonationSplit(grossAmount, tier, bucket, tahunAjaran);
 }
 
 /**
@@ -108,23 +97,5 @@ export function aggregateFormASummary(rows, tier = 'SD', tahunAjaran = 'TA 2026/
 }
 
 /**
- * SOP Stage 2 Rule: 5-Bucket Fund Segregation & locked Tahun Ajaran unit tariffs.
- * Zakat has 0% ops deduction. Fractional remainders go to Kantong 5 (Sisa Dana ke Operasional).
+ * SOP Stage 2 Rule: 5-Bucket Fund Segregation delegated to gnotaMath.js
  */
-export function calculateFundSplit(grossAmount, tier = 'SD', bucket = 'RESTRICTED_AID', tahunAjaran = 'TA 2026/2027') {
-  const tariff = getTariffsForYear(tahunAjaran).tiers[tier];
-  const gross = Math.max(0, Number(grossAmount) || 0);
-
-  if (bucket === 'ZAKAT') {
-    const unitCount = Math.floor(gross / tariff.netAid);
-    const netAid = unitCount * tariff.netAid;
-    const sisaOps = 0; // Zakat isolated: zero ops deduction
-    return { unitCount, netAid, opsFee: 0, sisaOps, unitGross: tariff.netAid };
-  }
-
-  const unitCount = Math.floor(gross / tariff.grossUnit);
-  const netAid = unitCount * tariff.netAid;
-  const opsFee = unitCount * tariff.opsFee;
-  const sisaOps = gross - unitCount * tariff.grossUnit;
-  return { unitCount, netAid, opsFee, sisaOps, unitGross: tariff.grossUnit };
-}

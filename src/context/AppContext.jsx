@@ -170,6 +170,201 @@ export function AppProvider({ children }) {
     ]);
   }, []);
 
+  /**
+   * Atomic Cross-Module State Sync Helpers (Refinement #6)
+   */
+  const commitFormA1 = useCallback(
+    ({ mode, schoolRecord, studentRows, diffSummary }) => {
+      setSchools((prev) => {
+        const exists = prev.some((s) => s.npsn === schoolRecord.npsn);
+        if (exists) {
+          return prev.map((s) => (s.npsn === schoolRecord.npsn ? schoolRecord : s));
+        }
+        return [schoolRecord, ...prev];
+      });
+      setStudents((prev) => [
+        ...prev.filter(
+          (st) => !(st.schoolNpsn === schoolRecord.npsn && st.tahunAjaran === schoolRecord.tahunAjaran)
+        ),
+        ...studentRows,
+      ]);
+      logAuditEvent(
+        mode === 'edit' ? 'UPDATE_FORM_A_A1' : 'CREATE_FORM_A_A1',
+        `${schoolRecord.nama} (${schoolRecord.npsn})`,
+        diffSummary?.before || null,
+        diffSummary?.after || { statusFormA: schoolRecord.statusFormA, studentCount: studentRows.length }
+      );
+      showToast(
+        `Formulir A & A-1 ${schoolRecord.nama} (${studentRows.length} siswa) berhasil disimpan & dikunci.`,
+        'success'
+      );
+    },
+    [logAuditEvent, showToast]
+  );
+
+  const commitDonasiUtk = useCallback(
+    ({ mode, donationRecord, updatedEmployees, diffSummary }) => {
+      setDonations((prev) => {
+        const exists = prev.some((d) => d.id === donationRecord.id);
+        if (exists) {
+          return prev.map((d) => (d.id === donationRecord.id ? donationRecord : d));
+        }
+        return [donationRecord, ...prev];
+      });
+      if (updatedEmployees) {
+        setDonors((prev) =>
+          prev.map((dn) =>
+            dn.canonicalId === donationRecord.donorCanonicalId
+              ? {
+                  ...dn,
+                  employees: updatedEmployees,
+                  totalKomitmen: updatedEmployees.reduce((s, e) => s + e.nominal, 0),
+                }
+              : dn
+          )
+        );
+      }
+      logAuditEvent(
+        mode === 'edit' ? 'UPDATE_DONASI_UTK' : 'CREATE_DONASI_UTK',
+        donationRecord.kuitansiNo,
+        diffSummary?.before || null,
+        diffSummary?.after || {
+          grossNominal: donationRecord.grossNominal,
+          bucket: donationRecord.bucket,
+          unitCount: donationRecord.unitCount,
+        }
+      );
+      showToast(`Kuitansi ${donationRecord.kuitansiNo} (${donationRecord.kodeAlokasi}) tersimpan.`, 'success');
+    },
+    [logAuditEvent, showToast]
+  );
+
+  const commitMemoKetua = useCallback(
+    ({ mode, memoRecord, diffSummary }) => {
+      setMemos((prev) => {
+        const exists = prev.some((m) => m.id === memoRecord.id);
+        if (exists) {
+          return prev.map((m) => (m.id === memoRecord.id ? memoRecord : m));
+        }
+        return [memoRecord, ...prev];
+      });
+
+      // Atomic sync: mark allocatedCode on up to studentCount unallocated students at target school
+      setStudents((prev) => {
+        let remaining = memoRecord.studentCount;
+        return prev.map((st) => {
+          if (
+            st.schoolNpsn === memoRecord.schoolNpsn &&
+            (!st.allocatedCode || st.allocatedCode === memoRecord.kodeAlokasi) &&
+            remaining > 0
+          ) {
+            remaining -= 1;
+            return { ...st, allocatedCode: memoRecord.kodeAlokasi };
+          }
+          return st;
+        });
+      });
+
+      // If Memo is realized, auto-ensure a Form E-2 monitoring record exists
+      if (memoRecord.status === 'Terealisasi') {
+        setFormE2List((prev) => {
+          const exists = prev.some((e2) => e2.memoNo === memoRecord.memoNo);
+          if (exists) return prev;
+          return [
+            {
+              id: `E2-${String(prev.length + 1).padStart(3, '0')}`,
+              memoNo: memoRecord.memoNo,
+              schoolNpsn: memoRecord.schoolNpsn,
+              schoolNama: memoRecord.schoolNama,
+              tier: memoRecord.tier,
+              disbursedAt: memoRecord.disbursedAt || '2026-08-12',
+              daysElapsed: 0,
+              totalStudents: memoRecord.studentCount,
+              receivedCount: memoRecord.studentCount,
+              returnedCount: 0,
+              returnedAmount: 0,
+              signedE2Pdf: null,
+              status: 'SLA Peringatan',
+            },
+            ...prev,
+          ];
+        });
+      }
+
+      logAuditEvent(
+        mode === 'edit' ? 'UPDATE_MEMO_KETUA' : 'CREATE_MEMO_KETUA',
+        memoRecord.memoNo,
+        diffSummary?.before || null,
+        diffSummary?.after || {
+          status: memoRecord.status,
+          netAidAmount: memoRecord.netAidAmount,
+          studentCount: memoRecord.studentCount,
+        }
+      );
+      showToast(`Memo Ketua ${memoRecord.memoNo} (${memoRecord.status}) tersimpan & disinkronkan.`, 'success');
+    },
+    [logAuditEvent, showToast]
+  );
+
+  const commitFormE2 = useCallback(
+    ({ e2Record, diffSummary }) => {
+      setFormE2List((prev) => prev.map((item) => (item.id === e2Record.id ? e2Record : item)));
+
+      // Atomic sync: update linked Surat LIAA eligibility & net student count
+      const unitNet = e2Record.tier === 'SD' ? 225000 : e2Record.tier === 'SMP' ? 275000 : 425000;
+      setLiaaList((prev) =>
+        prev.map((l) => {
+          if (l.e2Id !== e2Record.id) return l;
+          const verified = e2Record.status === 'Terverifikasi';
+          return {
+            ...l,
+            e2Verified: verified,
+            status: verified ? (l.generatedAt ? 'Terkirim ke OTA' : 'Siap Generate') : 'Terkunci (Menunggu Form E-2)',
+            tierRows: l.tierRows.map((tr) =>
+              tr.unitTariff === unitNet
+                ? { ...tr, studentCount: e2Record.receivedCount, subtotal: e2Record.receivedCount * unitNet }
+                : tr
+            ),
+          };
+        })
+      );
+
+      logAuditEvent(
+        'VERIFY_UPDATE_FORM_E2',
+        `${e2Record.id} (${e2Record.schoolNama})`,
+        diffSummary?.before || null,
+        diffSummary?.after || {
+          status: e2Record.status,
+          receivedCount: e2Record.receivedCount,
+          returnedCount: e2Record.returnedCount,
+        }
+      );
+      showToast(
+        `Form E-2 ${e2Record.schoolNama} disimpan. Status LIAA terkait diperbarui otomatis.`,
+        'success'
+      );
+    },
+    [logAuditEvent, showToast]
+  );
+
+  const commitSuratLiaa = useCallback(
+    ({ mode, liaaRecord, diffSummary }) => {
+      setLiaaList((prev) => {
+        const exists = prev.some((l) => l.id === liaaRecord.id);
+        if (exists) return prev.map((l) => (l.id === liaaRecord.id ? liaaRecord : l));
+        return [liaaRecord, ...prev];
+      });
+      logAuditEvent(
+        mode === 'edit' ? 'UPDATE_SURAT_LIAA' : 'GENERATE_SURAT_LIAA',
+        liaaRecord.liaaNo,
+        diffSummary?.before || null,
+        diffSummary?.after || { status: liaaRecord.status, generatedAt: liaaRecord.generatedAt }
+      );
+      showToast(`Surat LIAA ${liaaRecord.liaaNo} berhasil disimpan & dikunci.`, 'success');
+    },
+    [logAuditEvent, showToast]
+  );
+
   return (
     <AppContext.Provider
       value={{
@@ -200,6 +395,11 @@ export function AppProvider({ children }) {
         setLiaaList,
         auditLogs,
         logAuditEvent,
+        commitFormA1,
+        commitDonasiUtk,
+        commitMemoKetua,
+        commitFormE2,
+        commitSuratLiaa,
       }}
     >
       {children}
