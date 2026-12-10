@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp, updateUrlParams } from '../../context/AppContext';
 import { calculateDonationSplit, formatRupiah } from '../../utils/gnotaMath';
 import { GnotaButton, StatusBadge } from '../ui/GnotaPrimitives';
+import DonationModal from '../public/DonationModal';
 import {
   CheckCircle2,
   ShieldCheck,
@@ -15,12 +16,16 @@ import {
   FileSearch,
   Layers,
   GraduationCap,
+  Heart,
+  School,
 } from 'lucide-react';
 
 export default function PortalView() {
   const {
     donations,
     liaaList,
+    schools,
+    students,
     distributionHistory,
     tahunAjaran,
     urlVerifyCode,
@@ -35,6 +40,7 @@ export default function PortalView() {
   const [simTier, setSimTier] = useState('SD');
   const [simBucket, setSimBucket] = useState('RESTRICTED_AID');
   const [simAmount, setSimAmount] = useState(2500000);
+  const [donationModal, setDonationModal] = useState({ open: false, config: null });
 
   useEffect(() => {
     if (urlVerifyCode) {
@@ -43,8 +49,27 @@ export default function PortalView() {
     }
   }, [urlVerifyCode]);
 
+  // Buka DonationModal otomatis jika URL mengandung ?donasi=1&jenjang=...&nominal=...
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('donasi') === '1') {
+      const jenjangParam = params.get('jenjang');
+      const validTier = jenjangParam === 'SMP' || jenjangParam === 'SMA' ? jenjangParam : 'SD';
+      const nomParam = Number(params.get('nominal')) || undefined;
+      setDonationModal({ open: true, config: { tier: validTier, nominal: nomParam } });
+    }
+  }, []);
+
   const publishedHistory = distributionHistory.filter((h) => h.publishedToWeb);
   const simSplit = calculateDonationSplit(simAmount, simTier, simBucket, tahunAjaran);
+  const verifiedSchools = schools.filter((s) => !s.isBlacklisted);
+  const activeStudentsCount = students.filter((st) => st.statusSiswa !== 'Lulus').length;
+
+  const openDonationModal = (config = null) => {
+    setMobileMenuOpen(false);
+    setDonationModal({ open: true, config });
+  };
 
   // Pencarian Kuitansi / UTK / LIAA terverifikasi tanpa membocorkan data pribadi penuh anak asuh
   const matchedReceipt = verifyInput.trim()
@@ -82,6 +107,33 @@ export default function PortalView() {
     return `${name.slice(0, 8)}*** (Identitas Terlindungi)`;
   };
 
+  const tierPackages = [
+    {
+      tier: 'SD',
+      title: 'Satu Demi Satu untuk SD/MI',
+      gross: 250000,
+      net: 225000,
+      schoolsCount: verifiedSchools.filter((s) => s.jenjang === 'SD').length,
+      desc: 'Seragam sekolah, sepatu, tas, dan perlengkapan tulis dasar siswa SD Kelas 1–6.',
+    },
+    {
+      tier: 'SMP',
+      title: 'Satu Demi Satu untuk SMP/MTs',
+      gross: 300000,
+      net: 275000,
+      schoolsCount: verifiedSchools.filter((s) => s.jenjang === 'SMP').length,
+      desc: 'Perlengkapan belajar lengkap agar siswa SMP Kelas 1–3 tidak putus sekolah.',
+    },
+    {
+      tier: 'SMA',
+      title: 'Satu Demi Satu untuk SMA/SMK',
+      gross: 450000,
+      net: 425000,
+      schoolsCount: verifiedSchools.filter((s) => s.jenjang === 'SMA').length,
+      desc: 'Dukungan pendidikan menengah atas dan kejuruan untuk siswa SMA/SMK Kelas 1–3.',
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-[#f8fafc] text-[#1e293b] overflow-x-hidden">
       {/* Banner Privasi & Akreditasi Resmi */}
@@ -106,8 +158,8 @@ export default function PortalView() {
 
           <nav aria-label="Navigasi Portal Publik" className="hidden lg:flex items-center gap-5 text-[12.5px] font-semibold text-[#475569]">
             <a href="#beranda" onClick={(e) => { e.preventDefault(); scrollToSection('beranda'); }} className="hover:text-[#0059a4]">Beranda</a>
-            <a href="#paket" onClick={(e) => { e.preventDefault(); scrollToSection('paket'); }} className="hover:text-[#0059a4]">Kalkulator Bantuan</a>
-            <a href="#alur-sop" onClick={(e) => { e.preventDefault(); scrollToSection('alur-sop'); }} className="hover:text-[#0059a4]">Transparansi 10 Langkah</a>
+            <a href="#paket-donasi" onClick={(e) => { e.preventDefault(); scrollToSection('paket-donasi'); }} className="hover:text-[#0059a4]">Paket Donasi</a>
+            <a href="#alur-sop" onClick={(e) => { e.preventDefault(); scrollToSection('alur-sop'); }} className="hover:text-[#0059a4]">Alur 10 Langkah</a>
             <a href="#history-web" onClick={(e) => { e.preventDefault(); scrollToSection('history-web'); }} className="hover:text-[#0059a4]">History Penyaluran</a>
           </nav>
 
@@ -121,34 +173,45 @@ export default function PortalView() {
                 e.preventDefault();
                 navigateTo('dashboard', 'overview');
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#0059a4] hover:bg-[#004580] text-white text-[12px] font-bold transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-[6px] border border-[#cbd5e1] bg-white hover:bg-[#f8fafc] text-[#1e293b] text-[12px] font-bold transition-colors"
             >
-              Dashboard Staf GNOTA <ArrowRight className="w-3.5 h-3.5" />
+              Dashboard Staf
             </a>
+            <GnotaButton size="sm" variant="primary" onClick={() => openDonationModal({ tier: 'SD', nominal: 250000 })}>
+              <Heart className="w-3.5 h-3.5 fill-current" /> Beri Donasi
+            </GnotaButton>
           </div>
 
           {/* Mobile Hamburger */}
-          <button
-            type="button"
-            aria-label="Buka Menu"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="sm:hidden p-2 rounded-[6px] border border-[#e2e8f0] text-[#1e293b]"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          <div className="sm:hidden flex items-center gap-1.5">
+            <GnotaButton size="xs" variant="primary" onClick={() => openDonationModal({ tier: 'SD', nominal: 250000 })}>
+              <Heart className="w-3 h-3 fill-current" /> Donasi
+            </GnotaButton>
+            <button
+              type="button"
+              aria-label="Buka Menu"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="p-2 rounded-[6px] border border-[#e2e8f0] text-[#1e293b]"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
 
         {mobileMenuOpen && (
           <div className="sm:hidden border-t border-[#e5e7eb] bg-white px-4 py-3 space-y-2 text-[13px]">
             <button type="button" onClick={() => scrollToSection('beranda')} className="block w-full text-left py-1.5 font-semibold">Beranda</button>
-            <button type="button" onClick={() => scrollToSection('paket')} className="block w-full text-left py-1.5 font-semibold">Kalkulator Bantuan</button>
-            <button type="button" onClick={() => scrollToSection('alur-sop')} className="block w-full text-left py-1.5 font-semibold">Transparansi 10 Langkah</button>
+            <button type="button" onClick={() => scrollToSection('paket-donasi')} className="block w-full text-left py-1.5 font-semibold">Paket Donasi &amp; Sekolah</button>
+            <button type="button" onClick={() => scrollToSection('alur-sop')} className="block w-full text-left py-1.5 font-semibold">Alur 10 Langkah SOP</button>
             <button type="button" onClick={() => scrollToSection('history-web')} className="block w-full text-left py-1.5 font-semibold">History Penyaluran Tahunan</button>
             <div className="pt-2 flex flex-col gap-2">
+              <GnotaButton size="sm" variant="primary" className="w-full" onClick={() => openDonationModal({ tier: 'SD', nominal: 250000 })}>
+                <Heart className="w-3.5 h-3.5 fill-current" /> Beri Donasi Sekarang
+              </GnotaButton>
               <GnotaButton size="sm" variant="secondary" className="w-full" onClick={() => { setMobileMenuOpen(false); openVerify(''); }}>
                 Cek Kuitansi / LIAA
               </GnotaButton>
-              <GnotaButton size="sm" variant="primary" className="w-full" onClick={() => { setMobileMenuOpen(false); navigateTo('dashboard', 'overview'); }}>
+              <GnotaButton size="sm" variant="secondary" className="w-full" onClick={() => { setMobileMenuOpen(false); navigateTo('dashboard', 'overview'); }}>
                 Masuk Dashboard Staf
               </GnotaButton>
             </div>
@@ -169,14 +232,14 @@ export default function PortalView() {
               <span className="text-[#0059a4]">Tetap Bersekolah</span>
             </h1>
             <p className="text-[14px] sm:text-[15px] text-[#475569] leading-relaxed max-w-2xl">
-              Setiap donasi Orang Tua Asuh (OTA) diverifikasi secara ketat oleh Tim Keuangan, diterbitkan Surat UTK &amp; Kuitansi resmi, disalurkan ke sekolah tervalidasi Form A-1, diawasi dengan Form E-2 bertanda tangan, serta dilaporkan melalui Surat LIAA.
+              Jadilah Orang Tua Asuh (OTA). Donasi Anda langsung tercatat di sistem GNOTA, langsung terbit Surat Ucapan Terima Kasih (UTK) &amp; Kuitansi resmi, diverifikasi Tim Keuangan, dan dialokasikan ke sekolah terdata Form A-1 oleh Tim Pusat Data.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <GnotaButton variant="primary" size="md" onClick={() => scrollToSection('paket')}>
-                <HeartHandshake className="w-4 h-4" /> Hitung Paket Anak Asuh
+              <GnotaButton variant="primary" size="md" onClick={() => openDonationModal({ tier: 'SD', nominal: 250000 })}>
+                <Heart className="w-4 h-4 fill-current" /> Beri Donasi Sekarang
               </GnotaButton>
               <GnotaButton variant="secondary" size="md" onClick={() => openVerify('24601/BDH/PP/VII/2026')}>
-                <Search className="w-4 h-4" /> Verifikasi Kuitansi / LIAA
+                <Search className="w-4 h-4" /> Cek Kuitansi / UTK / LIAA
               </GnotaButton>
             </div>
           </div>
@@ -185,29 +248,74 @@ export default function PortalView() {
             <div className="bg-white border border-[#e5e7eb] rounded-[10px] p-4 shadow-1">
               <div className="text-[11px] font-bold text-[#64748b] uppercase">Cakupan Provinsi</div>
               <div className="text-[24px] font-extrabold text-[#0059a4] tabular-nums mt-1">{publishedHistory[0]?.totalProvinsi || 22} Provinsi</div>
-              <div className="text-[11px] text-[#64748b] mt-0.5">Referensi Master Wilayah Tetap</div>
+              <div className="text-[11px] text-[#64748b] mt-0.5">Master Wilayah Tetap</div>
             </div>
             <div className="bg-white border border-[#e5e7eb] rounded-[10px] p-4 shadow-1">
-              <div className="text-[11px] font-bold text-[#64748b] uppercase">Bantuan Anak SD</div>
-              <div className="text-[24px] font-extrabold text-[#1e293b] tabular-nums mt-1">Rp 250 rb</div>
-              <div className="text-[11px] text-[#15803d] font-semibold mt-0.5">Net AA Rp 225 rb + Ops 25 rb</div>
+              <div className="text-[11px] font-bold text-[#64748b] uppercase">Sekolah &amp; Calon AA</div>
+              <div className="text-[24px] font-extrabold text-[#1e293b] tabular-nums mt-1">{verifiedSchools.length} Sekolah</div>
+              <div className="text-[11px] text-[#15803d] font-semibold mt-0.5">{activeStudentsCount} Anak Terdata Form A-1</div>
             </div>
             <div className="bg-white border border-[#e5e7eb] rounded-[10px] p-4 shadow-1">
-              <div className="text-[11px] font-bold text-[#64748b] uppercase">Bantuan Anak SMP</div>
-              <div className="text-[24px] font-extrabold text-[#1e293b] tabular-nums mt-1">Rp 300 rb</div>
-              <div className="text-[11px] text-[#15803d] font-semibold mt-0.5">Net AA Rp 275 rb + Ops 25 rb</div>
+              <div className="text-[11px] font-bold text-[#64748b] uppercase">Paket SD / SMP / SMA</div>
+              <div className="text-[19px] font-extrabold text-[#1e293b] tabular-nums mt-1">250rb · 300rb · 450rb</div>
+              <div className="text-[11px] text-[#15803d] font-semibold mt-0.5">Langsung terbit UTK &amp; Kuitansi</div>
             </div>
             <div className="bg-white border border-[#e5e7eb] rounded-[10px] p-4 shadow-1">
-              <div className="text-[11px] font-bold text-[#64748b] uppercase">Bantuan Anak SMA</div>
-              <div className="text-[24px] font-extrabold text-[#1e293b] tabular-nums mt-1">Rp 450 rb</div>
-              <div className="text-[11px] text-[#15803d] font-semibold mt-0.5">Net AA Rp 425 rb + Ops 25 rb</div>
+              <div className="text-[11px] font-bold text-[#64748b] uppercase">Transaksi Terhimpun</div>
+              <div className="text-[24px] font-extrabold text-[#0059a4] tabular-nums mt-1">{donations.length} Donasi</div>
+              <div className="text-[11px] text-[#64748b] mt-0.5">Sinkron dengan Dashboard Staf</div>
             </div>
           </div>
         </div>
       </section>
 
+      {/* Paket Donasi per Jenjang (SD / SMP / SMA) */}
+      <section id="paket-donasi" className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-12 pb-6 space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[22px] font-extrabold text-[#1e293b]">Pilih Paket Orang Tua Asuh ({tahunAjaran})</h2>
+            <p className="text-[13px] text-[#64748b]">Klik paket di bawah untuk mengisi donasi, langsung mendapatkan Surat UTK &amp; Kuitansi, serta masuk antrean alokasi Tim Program.</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#475569]">
+            <School className="w-3.5 h-3.5 text-[#0059a4]" /> Sekolah mitra diverifikasi oleh Pusat Data memakai Master Wilayah tetap
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {tierPackages.map((pkg) => (
+            <div key={pkg.tier} className="bg-white border border-[#e5e7eb] rounded-[10px] p-5 shadow-1 flex flex-col justify-between space-y-4 hover:border-[#0059a4] transition-colors">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <StatusBadge status="info">Jenjang {pkg.tier}</StatusBadge>
+                  <span className="text-[11px] font-semibold text-[#64748b] tabular-nums">{pkg.schoolsCount} Sekolah Form A-1</span>
+                </div>
+                <h3 className="text-[16px] font-extrabold text-[#1e293b]">{pkg.title}</h3>
+                <p className="text-[12px] text-[#475569] leading-relaxed">{pkg.desc}</p>
+              </div>
+              <div className="pt-3 border-t border-[#e5e7eb] space-y-3">
+                <div>
+                  <div className="text-[11px] text-[#64748b]">Mulai dari (1 Tahun Ajaran / Anak)</div>
+                  <div className="text-[22px] font-extrabold text-[#0059a4] tabular-nums">{formatRupiah(pkg.gross)}</div>
+                  <div className="text-[11px] text-[#15803d] font-semibold">
+                    Hak bersih anak: {formatRupiah(pkg.net)} + Ops Rp 25.000
+                  </div>
+                </div>
+                <GnotaButton
+                  variant="primary"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => openDonationModal({ tier: pkg.tier, nominal: pkg.gross })}
+                >
+                  <HeartHandshake className="w-3.5 h-3.5" /> Pilih Paket {pkg.tier} &amp; Donasi
+                </GnotaButton>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Kalkulator Transparansi 5 Kantong Dana */}
-      <section id="paket" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12">
+      <section id="paket" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8">
         <div className="bg-white border border-[#e5e7eb] rounded-[12px] p-5 sm:p-8 shadow-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-6 space-y-4">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0059a4] uppercase">
@@ -273,6 +381,16 @@ export default function PortalView() {
                 <span className="font-bold">{formatRupiah(simSplit.sisaOps)}</span>
               </div>
             </div>
+            <div className="pt-2">
+              <GnotaButton
+                variant="primary"
+                size="sm"
+                className="w-full"
+                onClick={() => openDonationModal({ tier: simTier, bucket: simBucket, nominal: simAmount })}
+              >
+                Donasi dengan Konfigurasi Ini ({formatRupiah(simAmount)}) <ArrowRight className="w-3.5 h-3.5" />
+              </GnotaButton>
+            </div>
           </div>
         </div>
       </section>
@@ -292,10 +410,10 @@ export default function PortalView() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-[12px]">
             {[
-              ['1. Input Data OTA', 'Fundraising mendata identitas Donatur/OTA & Kode Alokasi.'],
-              ['2. Verifikasi Keuangan & UTK', 'Keuangan memverifikasi dana masuk, lalu terbit Surat UTK & Kuitansi.'],
-              ['3. Form A-1 & Master Wilayah', 'Pusat Data mencatat sekolah & siswa memakai tabel wilayah baku.'],
-              ['4. Alokasi Anak Asuh', 'Dana OTA dialokasikan ke siswa non-PIP di sekolah terverifikasi.'],
+              ['1. Input Data OTA', 'Fundraising mendata identitas Donatur/OTA & Kode Alokasi (termasuk dari Portal Online).'],
+              ['2. Verifikasi Keuangan & UTK', 'Keuangan memverifikasi dana masuk, & langsung terbit Surat UTK + Kuitansi.'],
+              ['3. Form A-1 & Master Wilayah', 'Pusat Data mencari & mencatat sekolah/siswa memakai tabel Provinsi–Kab–Kecamatan baku.'],
+              ['4. Alokasi Anak Asuh', 'Setelah data OTA, donasi & anak tersedia, dilakukan alokasi ke siswa non-PIP.'],
               ['5. Form MKD, Memo & FPD', 'Cetak MKD pengajuan dana (FPD) ke Keuangan & persetujuan Ketua.'],
               ['6. Cetak Form E-2', 'Daftar 12 kolom dicetak untuk TTD basah di sekolah penerima.'],
               ['7. Audit Kembali E-2 & LPJ', 'Bukti foto & nota wajib kembali; sekolah lalai otomatis diblokir.'],
@@ -385,6 +503,13 @@ export default function PortalView() {
           </div>
         </div>
       </footer>
+
+      {/* Modal Form Donasi Publik -> Langsung Terbit UTK & Kuitansi */}
+      <DonationModal
+        isOpen={donationModal.open}
+        initialConfig={donationModal.config}
+        onClose={() => setDonationModal({ open: false, config: null })}
+      />
 
       {/* Modal Verifikasi Kuitansi & Surat LIAA */}
       {verifyModalOpen && (

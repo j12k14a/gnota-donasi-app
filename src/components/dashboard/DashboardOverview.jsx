@@ -16,7 +16,12 @@ import {
 } from 'lucide-react';
 
 export default function DashboardOverview() {
-  const { donations, memos, schools, students, formE2List, liaaList, navigateTo, tahunAjaran, tahap } = useApp();
+  const { donations, donors, memos, schools, students, formE2List, liaaList, navigateTo, tahunAjaran, tahap } = useApp();
+
+  const pendingDonations = donations.filter((d) => d.verifikasiKeuangan !== 'Terverifikasi Keuangan');
+  const activeStudents = students.filter((st) => st.statusSiswa !== 'Lulus');
+  const allocatedStudentsCount = activeStudents.filter((st) => Boolean(st.allocatedCode)).length;
+  const freeStudentsCount = activeStudents.filter((st) => !st.allocatedCode && !st.hasPipPkh).length;
 
   const totalCollected = donations.reduce((s, d) => s + d.grossNominal, 0);
   const totalNetAid = donations.reduce((s, d) => s + d.netAid, 0);
@@ -47,6 +52,13 @@ export default function DashboardOverview() {
   };
 
   const alerts = [
+    ...pendingDonations.map((d) => ({
+      id: `FIN-${d.id}`,
+      severity: 'warning',
+      title: `Donasi Masuk Menunggu Verifikasi Keuangan (${d.kuitansiNo})`,
+      desc: `${d.donorNama} · ${formatRupiah(d.grossNominal)} (${d.unitCount} AA ${d.tier}) — UTK telah terbit.`,
+      target: 'donasi-kuitansi',
+    })),
     ...formE2List
       .filter((f) => f.status !== 'Terverifikasi')
       .map((f) => ({
@@ -157,6 +169,47 @@ export default function DashboardOverview() {
             {verifiedE2Count} dari {formE2List.length} Form E-2 Terverifikasi
           </div>
         </div>
+      </div>
+
+      {/* Strip Kesiapan Alokasi: OTA -> Donasi & UTK -> Form A1 & Wilayah -> Alokasi */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          {
+            step: '1. Data OTA / Donatur',
+            val: `${donors.length} OTA Aktif`,
+            sub: 'Termasuk pendaftaran dari Portal Web',
+            tab: 'master-ota',
+          },
+          {
+            step: '2. Donasi, Verifikasi Keuangan & UTK',
+            val: pendingDonations.length > 0 ? `${pendingDonations.length} Antrean Verifikasi` : 'Semua Terverifikasi',
+            sub: `${donations.length} UTK & Kuitansi sudah diterbitkan`,
+            tab: 'donasi-kuitansi',
+          },
+          {
+            step: '3. Pusat Data Sekolah (Form A-1 & Wilayah)',
+            val: `${schools.length} Sekolah · ${freeStudentsCount} Siswa Bebas`,
+            sub: 'Lokasi memakai Tabel Master Wilayah baku',
+            tab: 'form-a1-intake',
+          },
+          {
+            step: '4. Alokasi Anak Asuh (OTA ↔ Siswa)',
+            val: `${allocatedStudentsCount} Teralokasi / ${freeStudentsCount} Bebas`,
+            sub: 'Siap cetak Form MKD & ajukan Memo/FPD',
+            tab: 'matching-ota',
+          },
+        ].map((card) => (
+          <button
+            key={card.tab}
+            type="button"
+            onClick={() => navigateTo('dashboard', card.tab)}
+            className="text-left bg-[#f8fafc] hover:bg-[#eff6ff] border border-[#cbd5e1] hover:border-[#0059a4] rounded-[8px] p-3.5 transition-all"
+          >
+            <div className="text-[11px] font-bold text-[#0059a4]">{card.step}</div>
+            <div className="text-[14px] font-extrabold text-[#1e293b] mt-0.5">{card.val}</div>
+            <div className="text-[11px] text-[#64748b] mt-0.5">{card.sub}</div>
+          </button>
+        ))}
       </div>
 
       {/* Middle Row: 5-Bucket Fund Flow + SOP Alert Feed */}

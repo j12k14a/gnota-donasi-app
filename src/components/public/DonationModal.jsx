@@ -1,862 +1,701 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp, updateUrlParams } from '../../context/AppContext';
+import { BUCKET_LABELS, OFFICIAL_SIGNATORIES, YAYASAN_INFO } from '../../data/mockGnotaData';
 import {
-  X, Check, ChevronRight, ChevronLeft, Heart, ShieldCheck,
-  CreditCard, QrCode, Building, Wallet, Sparkles, User, Mail, Phone, MessageSquare, Download,
-  Printer, FileDown, Image as ImageIcon, Link2
-} from 'lucide-react';
-import {
+  calculateDonationSplit,
   formatRupiah,
-  printReceipt,
-  downloadReceiptPDF,
-  downloadReceiptPNG,
-  buildReceiptShareUrl
-} from '../../utils/receiptExport';
+  terbilangRupiah,
+  getTierRates,
+} from '../../utils/gnotaMath';
+import {
+  printUtkKuitansi,
+  downloadUtkKuitansiPDF,
+  downloadKuitansiPNG,
+} from '../../utils/documentExport';
+import { GnotaButton, StatusBadge } from '../ui/GnotaPrimitives';
+import {
+  X,
+  CheckCircle2,
+  ChevronRight,
+  ChevronLeft,
+  HeartHandshake,
+  ShieldCheck,
+  QrCode,
+  Building,
+  CreditCard,
+  Printer,
+  FileDown,
+  Image as ImageIcon,
+  Link2,
+  ArrowRight,
+  Lock,
+} from 'lucide-react';
 
-const PACKAGE_LABELS = {
-  250000: 'Paket 1 (1 Tahun Ajaran)',
-  750000: 'Paket 2 (3 Tahun Ajaran)',
-  1500000: 'Paket 3 (6 Tahun Ajaran (Penuh))',
-  300000: 'Paket 1 (1 Tahun Ajaran)',
-  900000: 'Paket 2 (3 Tahun Ajaran (Tuntas))',
-  450000: 'Paket 1 (1 Tahun Ajaran)',
-  1350000: 'Paket 2 (3 Tahun Ajaran (Tuntas))',
+const PRESET_PACKAGES = {
+  SD: [
+    { nominal: 250000, units: 1, label: 'Paket 1 Anak Asuh SD' },
+    { nominal: 750000, units: 3, label: 'Paket 3 Anak Asuh SD' },
+    { nominal: 1500000, units: 6, label: 'Paket 6 Anak Asuh SD' },
+  ],
+  SMP: [
+    { nominal: 300000, units: 1, label: 'Paket 1 Anak Asuh SMP' },
+    { nominal: 900000, units: 3, label: 'Paket 3 Anak Asuh SMP' },
+    { nominal: 1800000, units: 6, label: 'Paket 6 Anak Asuh SMP' },
+  ],
+  SMA: [
+    { nominal: 450000, units: 1, label: 'Paket 1 Anak Asuh SMA' },
+    { nominal: 1350000, units: 3, label: 'Paket 3 Anak Asuh SMA' },
+    { nominal: 2700000, units: 6, label: 'Paket 6 Anak Asuh SMA' },
+  ],
 };
 
-export default function DonationModal({ isOpen, onClose, initialConfig, onShowReceipt }) {
-  const { anakAsuh, addDonation, syncUrlParams, buildPageUrl, copyToClipboard } = useApp();
-  const bodyRef = useRef(null);
+export default function DonationModal({ isOpen, onClose, initialConfig = null }) {
+  const {
+    schools,
+    tahunAjaran,
+    submitPublicDonation,
+    buildPageUrl,
+    copyToClipboard,
+    navigateTo,
+    showToast,
+  } = useApp();
 
+  const bodyRef = useRef(null);
   const [step, setStep] = useState(1);
 
-  // Form State
-  const [selectedProgram, setSelectedProgram] = useState('Satu Demi Satu untuk SD');
-  const [selectedJenjang, setSelectedJenjang] = useState('SD');
-  const [selectedPackageName, setSelectedPackageName] = useState('Paket 1 (1 Tahun Ajaran)');
+  const [tier, setTier] = useState('SD');
+  const [bucket, setBucket] = useState('RESTRICTED_AID');
   const [nominal, setNominal] = useState(250000);
   const [customNominal, setCustomNominal] = useState('');
-  
-  const [assignmentType, setAssignmentType] = useState('auto'); // 'auto' | 'manual'
-  const [selectedChildId, setSelectedChildId] = useState('');
+  const [preferredSchoolNpsn, setPreferredSchoolNpsn] = useState('AUTO');
 
-  const [donaturNama, setDonaturNama] = useState('');
+  const [nama, setNama] = useState('');
   const [isAnonim, setIsAnonim] = useState(false);
+  const [kategori, setKategori] = useState('INDIVIDU');
+  const [pic, setPic] = useState('');
   const [email, setEmail] = useState('');
   const [telepon, setTelepon] = useState('');
-  const [tipeDonatur, setTipeDonatur] = useState('Individu');
   const [kota, setKota] = useState('');
-  const [pesanDoa, setPesanDoa] = useState('Semoga bantuan ini bermanfaat dan menjadi jalan meraih cita-cita.');
+  const [alamat, setAlamat] = useState('');
+  const [keterangan, setKeterangan] = useState(
+    'Semoga bantuan pendidikan ini bermanfaat bagi anak asuh Indonesia.'
+  );
 
-  const [paymentMethod, setPaymentMethod] = useState('QRIS');
+  const [metode, setMetode] = useState('QRIS GNOTA');
+  const [buktiTransferRef, setBuktiTransferRef] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [createdDonation, setCreatedDonation] = useState(null);
-  const [appliedConfig, setAppliedConfig] = useState(null);
+  const [result, setResult] = useState(null);
 
-  // Pre-fill setiap kali modal dibuka atau initialConfig berubah
   useEffect(() => {
-    if (!isOpen) {
-      setAppliedConfig(null);
-      return;
-    }
+    if (!isOpen) return;
+    setResult(null);
+    setStep(1);
+    const nextTier = initialConfig?.tier || 'SD';
+    const nextBucket = initialConfig?.bucket || 'RESTRICTED_AID';
+    const rates = getTierRates(nextTier, tahunAjaran);
+    const nextNom = Number(initialConfig?.nominal) || rates.grossUnit;
+    setTier(nextTier);
+    setBucket(nextBucket);
+    setNominal(nextNom);
+    const isPreset = (PRESET_PACKAGES[nextTier] || []).some((p) => p.nominal === nextNom);
+    setCustomNominal(isPreset ? '' : String(nextNom));
+    setPreferredSchoolNpsn('AUTO');
+  }, [isOpen, initialConfig, tahunAjaran]);
 
-    setCreatedDonation(null);
-    setCustomNominal('');
-
-    if (initialConfig) {
-      const initStep = Math.min(4, Math.max(1, Number(initialConfig.step) || 1));
-      setStep(initStep);
-
-      const resolvedJenjang = initialConfig.child?.jenjang || initialConfig.jenjang || 'SD';
-      setSelectedJenjang(resolvedJenjang);
-
-      if (initialConfig.program) {
-        setSelectedProgram(initialConfig.program);
-      } else if (resolvedJenjang === 'SMP') {
-        setSelectedProgram('Satu Demi Satu untuk SMP');
-      } else if (resolvedJenjang === 'SMA/SMK') {
-        setSelectedProgram('Satu Demi Satu untuk SMA/SMK');
-      } else {
-        setSelectedProgram('Satu Demi Satu untuk SD');
-      }
-
-      if (initialConfig.defaultNominal) {
-        const nom = Number(initialConfig.defaultNominal);
-        setNominal(nom);
-        if (PACKAGE_LABELS[nom]) {
-          setCustomNominal('');
-          setSelectedPackageName(PACKAGE_LABELS[nom]);
-        } else {
-          setCustomNominal(String(nom));
-          setSelectedPackageName(`Donasi Kustom (${formatRupiah(nom)})`);
-        }
-      } else {
-        const fallbackNom = resolvedJenjang === 'SMP' ? 300000 : resolvedJenjang === 'SMA/SMK' ? 450000 : 250000;
-        setNominal(fallbackNom);
-        setSelectedPackageName(PACKAGE_LABELS[fallbackNom] || 'Paket 1 (1 Tahun Ajaran)');
-      }
-
-      if (initialConfig.child) {
-        setAssignmentType('manual');
-        setSelectedChildId(initialConfig.child.id);
-      } else {
-        setAssignmentType('auto');
-        setSelectedChildId('');
-      }
-    } else {
-      setStep(1);
-      setSelectedProgram('Satu Demi Satu untuk SD');
-      setSelectedJenjang('SD');
-      setNominal(250000);
-      setSelectedPackageName('Paket 1 (1 Tahun Ajaran)');
-      setAssignmentType('auto');
-      setSelectedChildId('');
-    }
-
-    setAppliedConfig(initialConfig || '__DEFAULT__');
-  }, [isOpen, initialConfig]);
-
-  // Reset scroll ke atas saat pindah langkah
   useEffect(() => {
     if (isOpen && bodyRef.current) {
       bodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [step, isOpen]);
 
-  // Sinkronkan pilihan langkah, jenjang, nominal, dan anak asuh ke URL Parameter secara real-time
+  const effectiveNominal = customNominal ? Math.max(0, Number(customNominal) || 0) : nominal;
+
   useEffect(() => {
-    const expectedConfig = initialConfig || '__DEFAULT__';
-    if (!isOpen || appliedConfig !== expectedConfig) return;
-    const effectiveNominal = customNominal ? Number(customNominal) : nominal;
-    const updates = {
-      page: 'portal',
-      donasi: '1',
-      jenjang: selectedJenjang,
-      nominal: effectiveNominal,
-      step: String(step),
-      anak: assignmentType === 'manual' && selectedChildId ? selectedChildId : undefined,
-    };
-    if (step === 5 && createdDonation) {
-      updates.kuitansi = createdDonation.id;
-      updates.donatur = createdDonation.donaturNama;
-      updates.program = createdDonation.program;
-      updates.paket = createdDonation.paketNama;
-      updates.metode = createdDonation.metode;
-      updates.tgl = createdDonation.tanggal;
-      updates.status = createdDonation.status;
-    }
-    syncUrlParams(updates, { replace: true });
-  }, [isOpen, appliedConfig, initialConfig, step, selectedJenjang, nominal, customNominal, assignmentType, selectedChildId, createdDonation]);
+    if (!isOpen) return;
+    updateUrlParams(
+      {
+        page: 'portal',
+        donasi: '1',
+        jenjang: tier,
+        nominal: effectiveNominal,
+      },
+      { replace: true }
+    );
+  }, [isOpen, tier, effectiveNominal]);
 
   if (!isOpen) return null;
 
-  const currentDonationUrl = buildPageUrl({
-    page: 'portal',
-    donasi: '1',
-    jenjang: selectedJenjang,
-    nominal: customNominal ? Number(customNominal) : nominal,
-    anak: assignmentType === 'manual' && selectedChildId ? selectedChildId : undefined,
-    step: String(Math.min(step, 4)),
-  });
+  const split = calculateDonationSplit(effectiveNominal, tier, bucket, tahunAjaran);
+  const activeSchools = schools.filter((s) => !s.isBlacklisted && s.jenjang === tier);
+
+  const handleTierChange = (nextTier) => {
+    setTier(nextTier);
+    setCustomNominal('');
+    const firstPkg = PRESET_PACKAGES[nextTier]?.[0];
+    if (firstPkg) setNominal(firstPkg.nominal);
+    setPreferredSchoolNpsn('AUTO');
+  };
 
   const handleNext = () => {
-    if (step === 3) {
-      if (!isAnonim && !donaturNama.trim()) {
-        alert('Mohon masukkan nama donatur atau pilih donasi anonim (Hamba Allah).');
+    if (step === 1 && effectiveNominal < 50000) {
+      showToast('Nominal minimal donasi adalah Rp 50.000.', 'warning');
+      return;
+    }
+    if (step === 2) {
+      if (!isAnonim && !nama.trim()) {
+        showToast('Mohon isi Nama Lengkap OTA/Instansi atau centang Hamba Allah.', 'warning');
         return;
       }
-      if (!email && !telepon) {
-        alert('Mohon masukkan email atau nomor WhatsApp untuk pengiriman kuitansi digital.');
+      if (!email.trim() && !telepon.trim()) {
+        showToast('Mohon isi Email atau Nomor HP/WA untuk penerbitan UTK & Kuitansi.', 'warning');
         return;
       }
     }
-    setStep(prev => prev + 1);
+    setStep((s) => s + 1);
   };
 
-  const handleCompleteDonation = () => {
+  const handleSubmitDonation = () => {
     setIsProcessing(true);
-
-    const effectiveNominal = customNominal ? Number(customNominal) : nominal;
-    const finalDonaturName = isAnonim ? 'Hamba Allah' : donaturNama;
-
-    let targetChild = null;
-    if (assignmentType === 'manual' && selectedChildId) {
-      targetChild = anakAsuh.find(a => a.id === selectedChildId);
-    } else {
-      targetChild = anakAsuh.find(a => a.status === 'Menunggu Donatur' && (a.jenjang === selectedJenjang || selectedJenjang === 'Semua Jenjang'));
-    }
+    const chosenSchool =
+      preferredSchoolNpsn !== 'AUTO'
+        ? schools.find((s) => s.npsn === preferredSchoolNpsn)
+        : null;
+    const extraTargetNote = chosenSchool
+      ? `Usulan Wilayah Sekolah: ${chosenSchool.kecamatan}, ${chosenSchool.kabupaten}, ${chosenSchool.provinsi} (${chosenSchool.jenjang}). `
+      : '';
 
     setTimeout(() => {
-      const newRecord = addDonation({
-        donaturNama: finalDonaturName,
-        email: email || 'donatur@gnota.or.id',
-        telepon: telepon || '08129900000',
-        tipe: isAnonim ? 'Donasi Anonim' : tipeDonatur,
-        kota: kota || 'Indonesia',
-        program: selectedProgram,
-        paketNama: selectedPackageName,
-        nominal: effectiveNominal,
-        metode: paymentMethod,
-        anakAsuhId: targetChild ? targetChild.id : null,
-        anakAsuhNama: targetChild ? `${targetChild.nama} (${targetChild.sekolah})` : 'Antrean Bantuan Pendidikan GNOTA',
-        pesanDoa: pesanDoa
+      const created = submitPublicDonation({
+        nama,
+        isAnonim,
+        kategori,
+        pic,
+        email,
+        telepon,
+        kota,
+        alamat,
+        tier,
+        bucket,
+        grossNominal: effectiveNominal,
+        metode,
+        buktiTransferRef,
+        keterangan: `${extraTargetNote}${keterangan}`.trim(),
       });
-
       setIsProcessing(false);
-      setCreatedDonation(newRecord);
-      setStep(5); // Success step
-    }, 900);
+      setResult(created);
+      setStep(4);
+      updateUrlParams(
+        {
+          page: 'portal',
+          donasi: undefined,
+          jenjang: undefined,
+          nominal: undefined,
+          verify: created.donationRecord.kuitansiNo,
+        },
+        { replace: true }
+      );
+    }, 350);
   };
 
-  const waitingChildren = anakAsuh.filter(a => a.status === 'Menunggu Donatur');
+  const handleClose = () => {
+    updateUrlParams(
+      {
+        page: 'portal',
+        donasi: undefined,
+        jenjang: undefined,
+        nominal: undefined,
+      },
+      { replace: true }
+    );
+    onClose();
+  };
+
+  const handlePrint = async () => {
+    if (!result) return;
+    await printUtkKuitansi(result.donationRecord, result.donorRecord);
+    showToast(`Membuka cetak UTK & Kuitansi (${result.donationRecord.kuitansiNo}).`, 'info');
+  };
+
+  const handlePdf = async () => {
+    if (!result) return;
+    await downloadUtkKuitansiPDF(result.donationRecord, result.donorRecord);
+    showToast(`PDF UTK & Kuitansi (${result.donationRecord.kuitansiNo}) berhasil diunduh.`, 'success');
+  };
+
+  const handlePng = async () => {
+    if (!result) return;
+    await downloadKuitansiPNG(result.donationRecord, result.donorRecord);
+    showToast(`Gambar PNG Kuitansi (${result.donationRecord.kuitansiNo}) berhasil diunduh.`, 'success');
+  };
+
+  const shareFormUrl = buildPageUrl({
+    page: 'portal',
+    donasi: '1',
+    jenjang: tier,
+    nominal: effectiveNominal,
+  });
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-100 flex flex-col max-h-[92vh]">
-        
-        {/* Header Modal */}
-        <div className="bg-gradient-to-r from-gnota-700 to-gnota-900 text-white p-4 sm:p-6 relative shrink-0">
-          <div className="absolute top-3.5 sm:top-5 right-3.5 sm:right-5 flex items-center gap-1.5">
-            {step <= 4 && (
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4">
+      <div className="bg-white rounded-[12px] shadow-2xl border border-[#e5e7eb] w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="bg-[#0059a4] text-white px-4 sm:px-6 py-4 flex items-start justify-between gap-3 shrink-0">
+          <div>
+            <div className="flex items-center gap-2 text-[11px] font-bold text-[#cfe4fc] uppercase">
+              <HeartHandshake className="w-3.5 h-3.5 text-[#facc15]" />
+              {step < 4 ? `Donasi Orang Tua Asuh · Langkah ${step} dari 3` : 'Donasi Tercatat · UTK & Kuitansi Terbit'}
+            </div>
+            <h2 className="text-[16px] sm:text-[18px] font-extrabold text-white mt-0.5">
+              {step === 1 && '1. Pilih Paket Pendidikan & Kantong Dana'}
+              {step === 2 && '2. Isi Identitas Orang Tua Asuh (OTA)'}
+              {step === 3 && '3. Pilih Kanal Pembayaran & Konfirmasi'}
+              {step === 4 && 'Surat Ucapan Terima Kasih (UTK) & Kuitansi Resmi'}
+            </h2>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {step < 4 && (
               <button
                 type="button"
-                onClick={() => copyToClipboard(currentDonationUrl, 'Link URL Form Donasi')}
-                className="text-white/90 hover:text-white bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1 transition-colors"
-                title="Salin Link URL Parameter Paket Donasi"
+                onClick={() => copyToClipboard(shareFormUrl, 'Link Paket Donasi')}
+                className="px-2.5 py-1.5 rounded-[6px] bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold flex items-center gap-1"
               >
                 <Link2 className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Salin Link</span>
               </button>
             )}
             <button
-              onClick={onClose}
-              className="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-1.5 sm:p-2 rounded-full transition-colors"
+              type="button"
+              onClick={handleClose}
               aria-label="Tutup Form Donasi"
+              className="p-1.5 rounded-[6px] bg-white/15 hover:bg-white/25 text-white"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
-          
-          <div className="flex items-center gap-2 mb-1 pr-20">
-            <span className="bg-yellow-400 text-slate-900 text-[10px] font-black uppercase px-2 py-0.5 rounded-full">
-              Orang Tua Asuh GNOTA
-            </span>
-            <span className="text-xs text-gnota-200">
-              {step <= 4 ? `Langkah ${step} dari 4` : 'Selesai'}
-            </span>
-          </div>
-          
-          <h2 className="text-lg sm:text-2xl font-extrabold text-white pr-20">
-            {step === 1 && 'Pilih Paket Bantuan Pendidikan'}
-            {step === 2 && 'Pilih Anak Asuh Penerima Bantuan'}
-            {step === 3 && 'Data Diri Donatur / Orang Tua Asuh'}
-            {step === 4 && 'Pilih Metode Pembayaran & Verifikasi'}
-            {step === 5 && 'Donasi Berhasil Dicatat!'}
-          </h2>
-          
-          <p className="text-[11px] sm:text-xs text-gnota-100 mt-1">
-            {step < 5 ? 'Setiap donasi Anda 100% dialokasikan untuk perlengkapan sekolah anak asuh.' : 'Kuitansi digital resmi telah diterbitkan oleh sistem Yayasan GNOTA.'}
-          </p>
-
-          {/* Stepper Dots */}
-          {step <= 4 && (
-            <div className="flex items-center gap-2 mt-3.5">
-              {[1, 2, 3, 4].map(i => (
-                <div
-                  key={i}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === step ? 'w-8 bg-yellow-400' : i < step ? 'w-4 bg-emerald-400' : 'w-3 bg-white/30'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
         </div>
 
-        {/* Modal Body */}
-        <div ref={bodyRef} className="p-4 sm:p-6 overflow-y-auto flex-1">
-          
-          {/* STEP 1: Pilih Paket */}
+        {/* Body */}
+        <div ref={bodyRef} className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4 text-[12.5px]">
           {step === 1 && (
-            <div className="space-y-6">
+            <>
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  1. Pilih Jenjang Sekolah
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                <label className="block font-bold text-[#1e293b] mb-1.5">Pilih Jenjang Anak Asuh ({tahunAjaran})</label>
+                <div className="grid grid-cols-3 gap-2">
                   {[
-                    { label: 'SD (Sekolah Dasar)', id: 'SD', program: 'Satu Demi Satu untuk SD' },
-                    { label: 'SMP (Menengah)', id: 'SMP', program: 'Satu Demi Satu untuk SMP' },
-                    { label: 'SMA / SMK', id: 'SMA/SMK', program: 'Satu Demi Satu untuk SMA/SMK' },
-                  ].map(item => (
+                    { id: 'SD', desc: 'Rp 250rb / siswa' },
+                    { id: 'SMP', desc: 'Rp 300rb / siswa' },
+                    { id: 'SMA', desc: 'Rp 450rb / siswa' },
+                  ].map((item) => (
                     <button
                       key={item.id}
-                      onClick={() => {
-                        setSelectedJenjang(item.id);
-                        setSelectedProgram(item.program);
-                        if (item.id === 'SD') setNominal(250000);
-                        if (item.id === 'SMP') setNominal(300000);
-                        if (item.id === 'SMA/SMK') setNominal(450000);
-                      }}
-                      className={`p-3.5 rounded-2xl border text-left transition-all ${
-                        selectedJenjang === item.id
-                          ? 'border-gnota-600 bg-gnota-50 ring-2 ring-gnota-200'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }`}
-                    >
-                      <div className="text-xs font-bold text-slate-900">{item.id}</div>
-                      <div className="text-[11px] text-slate-500">{item.label}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  2. Pilih Durasi Paket Bantuan
-                </label>
-                
-                {selectedJenjang === 'SD' && (
-                  <div className="space-y-2.5">
-                    {[
-                      { name: 'Paket 1', duration: '1 Tahun Ajaran', amount: 250000, desc: 'Baju, sepatu, tas, & alat tulis untuk 1 tahun ajaran' },
-                      { name: 'Paket 2', duration: '3 Tahun Ajaran', amount: 750000, desc: 'Perlengkapan sekolah lengkap untuk 3 tahun ajaran berturut-turut' },
-                      { name: 'Paket 3', duration: '6 Tahun Ajaran (Penuh)', amount: 1500000, desc: 'Pendampingan penuh sampai anak lulus SD' }
-                    ].map(pkg => (
-                      <div
-                        key={pkg.name}
-                        onClick={() => {
-                          setNominal(pkg.amount);
-                          setSelectedPackageName(`${pkg.name} (${pkg.duration})`);
-                          setCustomNominal('');
-                        }}
-                        className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
-                          nominal === pkg.amount && !customNominal
-                            ? 'border-gnota-600 bg-gnota-50 ring-2 ring-gnota-200'
-                            : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-sm text-slate-900">{pkg.name}</span>
-                            <span className="text-xs bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-medium">{pkg.duration}</span>
-                          </div>
-                          <p className="text-xs text-slate-500 mt-1">{pkg.desc}</p>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-base font-extrabold text-gnota-700">{formatRupiah(pkg.amount)}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {selectedJenjang === 'SMP' && (
-                  <div className="space-y-2.5">
-                    {[
-                      { name: 'Paket 1', duration: '1 Tahun Ajaran', amount: 300000, desc: 'Baju seragam putih-biru, sepatu, tas & alat tulis 1 tahun' },
-                      { name: 'Paket 2', duration: '3 Tahun Ajaran (Tuntas)', amount: 900000, desc: 'Bantuan tuntas 3 tahun ajaran sampai lulus SMP' }
-                    ].map(pkg => (
-                      <div
-                        key={pkg.name}
-                        onClick={() => {
-                          setNominal(pkg.amount);
-                          setSelectedPackageName(`${pkg.name} (${pkg.duration})`);
-                          setCustomNominal('');
-                        }}
-                        className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
-                          nominal === pkg.amount && !customNominal
-                            ? 'border-gnota-600 bg-gnota-50 ring-2 ring-gnota-200'
-                            : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-sm text-slate-900">{pkg.name}</span>
-                            <span className="text-xs bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-medium">{pkg.duration}</span>
-                          </div>
-                          <p className="text-xs text-slate-500 mt-1">{pkg.desc}</p>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-base font-extrabold text-gnota-700">{formatRupiah(pkg.amount)}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {selectedJenjang === 'SMA/SMK' && (
-                  <div className="space-y-2.5">
-                    {[
-                      { name: 'Paket 1', duration: '1 Tahun Ajaran', amount: 450000, desc: 'Seragam, sepatu, tas ransel & penunjang modul kejuruan' },
-                      { name: 'Paket 2', duration: '3 Tahun Ajaran (Tuntas)', amount: 1350000, desc: 'Pendampingan tuntas hingga lulus SMA/SMK' }
-                    ].map(pkg => (
-                      <div
-                        key={pkg.name}
-                        onClick={() => {
-                          setNominal(pkg.amount);
-                          setSelectedPackageName(`${pkg.name} (${pkg.duration})`);
-                          setCustomNominal('');
-                        }}
-                        className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
-                          nominal === pkg.amount && !customNominal
-                            ? 'border-gnota-600 bg-gnota-50 ring-2 ring-gnota-200'
-                            : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-sm text-slate-900">{pkg.name}</span>
-                            <span className="text-xs bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-medium">{pkg.duration}</span>
-                          </div>
-                          <p className="text-xs text-slate-500 mt-1">{pkg.desc}</p>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-base font-extrabold text-gnota-700">{formatRupiah(pkg.amount)}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Nominal Kustom */}
-              <div className="pt-2 border-t border-slate-100">
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Atau Masukkan Nominal Kustom (Donasi Sukarela / Beasiswa Parsial):
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-sm">Rp</span>
-                  <input
-                    type="number"
-                    value={customNominal}
-                    onChange={(e) => {
-                      setCustomNominal(e.target.value);
-                      setSelectedPackageName(`Donasi Kustom (${formatRupiah(e.target.value || 0)})`);
-                    }}
-                    placeholder="Contoh: 500000"
-                    className="w-full pl-12 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-gnota-500"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 2: Alokasi Anak Asuh */}
-          {step === 2 && (
-            <div className="space-y-6">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Penentuan Penerima Bantuan
-                </label>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                  <div
-                    onClick={() => setAssignmentType('auto')}
-                    className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                      assignmentType === 'auto'
-                        ? 'border-gnota-600 bg-gnota-50 ring-2 ring-gnota-200'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 mb-1">
-                      <Sparkles className="w-4 h-4 text-amber-500" />
-                      <span className="font-bold text-sm text-slate-900">Alokasi Otomatis (Rekomendasi)</span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      Sistem GNOTA akan menyalurkan donasi ke anak yang paling darurat dan terancam putus sekolah dalam antrean resmi.
-                    </p>
-                  </div>
-
-                  <div
-                    onClick={() => setAssignmentType('manual')}
-                    className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                      assignmentType === 'manual'
-                        ? 'border-gnota-600 bg-gnota-50 ring-2 ring-gnota-200'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 mb-1">
-                      <User className="w-4 h-4 text-gnota-600" />
-                      <span className="font-bold text-sm text-slate-900">Pilih Anak Tertentu</span>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      Anda memilih sendiri nama siswa dan sekolah yang ingin Anda dampingi sebagai Orang Tua Asuh.
-                    </p>
-                  </div>
-                </div>
-
-                {assignmentType === 'manual' && (
-                  <div className="mt-4">
-                    <label className="block text-xs font-bold text-slate-700 mb-2">
-                      Pilih dari Daftar Anak yang Masih Menunggu Donatur:
-                    </label>
-                    <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                      {waitingChildren.map(child => (
-                        <div
-                          key={child.id}
-                          onClick={() => setSelectedChildId(child.id)}
-                          className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between text-xs transition-all ${
-                            selectedChildId === child.id
-                              ? 'border-gnota-600 bg-gnota-100/60 ring-2 ring-gnota-200'
-                              : 'border-slate-200 hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <img src={child.foto} alt={child.nama} className="w-9 h-9 rounded-full object-cover" />
-                            <div>
-                              <p className="font-bold text-slate-900">{child.nama}</p>
-                              <p className="text-slate-500">{child.sekolah} • {child.kota}</p>
-                            </div>
-                          </div>
-                          <span className="bg-gnota-200/80 text-gnota-800 text-[10px] font-bold px-2 py-0.5 rounded">
-                            {child.jenjang}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 flex items-start gap-2.5">
-                <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-bold block mb-0.5">Transparansi Laporan Penyaluran</span>
-                  Setelah paket seragam dan perlengkapan diserahkan kepada anak asuh, Anda akan menerima foto serah terima dan laporan perkembangan belajar secara berkala.
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 3: Data Donatur */}
-          {step === 3 && (
-            <div className="space-y-4">
-              {/* Tipe Donatur */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Tipe Donatur
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  {['Individu', 'Perusahaan/CSR'].map(t => (
-                    <button
-                      key={t}
                       type="button"
-                      onClick={() => setTipeDonatur(t)}
-                      className={`py-2 px-4 rounded-xl text-xs font-bold border transition-all ${
-                        tipeDonatur === t
-                          ? 'border-gnota-600 bg-gnota-50 text-gnota-800 ring-2 ring-gnota-200'
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      onClick={() => handleTierChange(item.id)}
+                      className={`p-3 rounded-[8px] border text-left transition-all ${
+                        tier === item.id
+                          ? 'bg-[#eff6ff] border-[#0059a4] ring-1 ring-[#0059a4]'
+                          : 'bg-white border-[#e2e8f0] hover:bg-[#f8fafc]'
                       }`}
                     >
-                      {t}
+                      <div className="font-extrabold text-[13px] text-[#0059a4]">{item.id} / Sederajat</div>
+                      <div className="text-[11px] text-[#475569] tabular-nums">{item.desc}</div>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Checkbox Anonim */}
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <p className="text-xs font-bold text-slate-800">Donasi Sebagai Anonim (Hamba Allah)</p>
-                  <p className="text-[11px] text-slate-500">Nama Anda tidak akan ditampilkan di daftar donatur publik</p>
+                  <label className="block font-bold text-[#1e293b] mb-1">Peruntukan Kantong Dana</label>
+                  <select
+                    value={bucket}
+                    onChange={(e) => setBucket(e.target.value)}
+                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] bg-white font-semibold"
+                  >
+                    <option value="RESTRICTED_AID">Bantuan Anak Asuh Reguler</option>
+                    <option value="ZAKAT">Zakat Pendidikan (0% Ops, Muslim)</option>
+                    <option value="DONASI_UMUM">Donasi Umum / Wilayah 3T</option>
+                  </select>
                 </div>
+                <div>
+                  <label className="block font-bold text-[#1e293b] mb-1">
+                    Preferensi Wilayah Sekolah Terdata (Form A-1)
+                  </label>
+                  <select
+                    value={preferredSchoolNpsn}
+                    onChange={(e) => setPreferredSchoolNpsn(e.target.value)}
+                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] bg-white"
+                  >
+                    <option value="AUTO">Bebas — Dialokasikan Tim Program GNOTA</option>
+                    {activeSchools.map((s) => (
+                      <option key={s.npsn} value={s.npsn}>
+                        Wilayah {s.kecamatan}, {s.kabupaten} ({s.provinsi})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#1e293b] mb-1.5">Pilih Paket Nominal atau Isi Sendiri</label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2.5">
+                  {(PRESET_PACKAGES[tier] || []).map((pkg) => {
+                    const active = !customNominal && nominal === pkg.nominal;
+                    return (
+                      <button
+                        key={pkg.nominal}
+                        type="button"
+                        onClick={() => {
+                          setCustomNominal('');
+                          setNominal(pkg.nominal);
+                        }}
+                        className={`p-3 rounded-[8px] border text-left ${
+                          active
+                            ? 'bg-[#0059a4] text-white border-[#0059a4]'
+                            : 'bg-white border-[#e2e8f0] hover:bg-[#f8fafc]'
+                        }`}
+                      >
+                        <div className={`text-[11px] font-semibold ${active ? 'text-blue-100' : 'text-[#64748b]'}`}>
+                          {pkg.label}
+                        </div>
+                        <div className="text-[14px] font-extrabold tabular-nums mt-0.5">
+                          {formatRupiah(pkg.nominal)}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  type="number"
+                  step={50000}
+                  value={customNominal}
+                  onChange={(e) => setCustomNominal(e.target.value)}
+                  placeholder="Atau ketik nominal donasi lainnya (Rp)..."
+                  className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] tabular-nums font-bold"
+                />
+              </div>
+
+              <div className="p-3.5 rounded-[8px] bg-[#f0f7ff] border border-[#bfdbfe] space-y-1 text-[11.5px] tabular-nums">
+                <div className="flex justify-between font-bold text-[#0059a4]">
+                  <span>Total Donasi ({split.unitCount} Anak Asuh {tier})</span>
+                  <span>{formatRupiah(effectiveNominal)}</span>
+                </div>
+                <div className="flex justify-between text-[#15803d]">
+                  <span>Hak Bersih Anak Asuh ({BUCKET_LABELS[bucket]?.short})</span>
+                  <span className="font-bold">{formatRupiah(split.netAid)}</span>
+                </div>
+                <div className="flex justify-between text-[#475569]">
+                  <span>Biaya Operasional &amp; Sisa Pecahan</span>
+                  <span>{formatRupiah(split.opsFee + split.sisaOps)}</span>
+                </div>
+                <div className="pt-1 text-[11px] text-[#334155] italic">
+                  Terbilang: {terbilangRupiah(effectiveNominal)}
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-[6px] bg-[#f8fafc] border border-[#e2e8f0] text-[11px] text-[#475569] flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#0059a4] shrink-0" />
+                Demi menjaga privasi anak asuh, pencocokan nama anak dilakukan secara internal oleh Tim Program setelah verifikasi dana, lalu profilnya dikirimkan melalui Surat LIAA.
+              </div>
+            </>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-3">
+              <label className="flex items-center gap-2 p-2.5 rounded-[6px] bg-[#f8fafc] border border-[#e2e8f0] font-semibold cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isAnonim}
                   onChange={(e) => setIsAnonim(e.target.checked)}
-                  className="w-4 h-4 text-gnota-600 rounded border-slate-300 focus:ring-gnota-500"
                 />
-              </div>
-
-              {!isAnonim && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Nama Lengkap / Nama Perusahaan <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={donaturNama}
-                      onChange={(e) => setDonaturNama(e.target.value)}
-                      placeholder="Contoh: Bpk. Bambang Wijaya / PT Maju Bersama"
-                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-gnota-500"
-                    />
-                  </div>
-                </div>
-              )}
+                Sembunyikan nama saya sebagai &ldquo;Hamba Allah (Anonim)&rdquo; di surat publikasi
+              </label>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Email (Pengiriman Kuitansi Resmi) <span className="text-red-500">*</span>
+                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">
+                    Nama Lengkap OTA / Instansi*
                   </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="nama@email.com"
-                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-gnota-500"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    disabled={isAnonim}
+                    value={isAnonim ? 'Hamba Allah (Anonim)' : nama}
+                    onChange={(e) => setNama(e.target.value)}
+                    placeholder="Contoh: Bpk. Ahmad / PT Makmur Jaya"
+                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] disabled:bg-slate-100"
+                  />
                 </div>
-
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    No WhatsApp / Telepon <span className="text-red-500">*</span>
+                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">Kategori Donatur / OTA</label>
+                  <select
+                    value={kategori}
+                    onChange={(e) => setKategori(e.target.value)}
+                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] bg-white"
+                  >
+                    <option value="INDIVIDU">Perorangan (Individu)</option>
+                    <option value="CSR_LANGSUNG">Perusahaan / Badan (CSR)</option>
+                    <option value="PAYROLL_UMBRELLA">Kolektif Karyawan (Payroll)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">
+                    Email (Untuk Kirim UTK &amp; LIAA)*
                   </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="tel"
-                      value={telepon}
-                      onChange={(e) => setTelepon(e.target.value)}
-                      placeholder="081234567890"
-                      className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-gnota-500"
-                    />
-                  </div>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="email@domain.com"
+                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">
+                    No. WhatsApp / Telepon*
+                  </label>
+                  <input
+                    type="tel"
+                    value={telepon}
+                    onChange={(e) => setTelepon(e.target.value)}
+                    placeholder="0812-xxxx-xxxx"
+                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">Kota / Kabupaten</label>
+                  <input
+                    type="text"
+                    value={kota}
+                    onChange={(e) => setKota(e.target.value)}
+                    placeholder="Jakarta Selatan"
+                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">Nama PIC (Jika Perusahaan)</label>
+                  <input
+                    type="text"
+                    value={pic}
+                    onChange={(e) => setPic(e.target.value)}
+                    placeholder="Nama kontak utama (opsional)"
+                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px]"
+                  />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Kota / Domisili Donatur
-                </label>
+                <label className="block text-[11px] font-bold text-[#1e293b] mb-1">Alamat Lengkap (Untuk Kuitansi Resmi)</label>
                 <input
                   type="text"
-                  value={kota}
-                  onChange={(e) => setKota(e.target.value)}
-                  placeholder="Contoh: Jakarta Selatan / Surabaya"
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-gnota-500"
+                  value={alamat}
+                  onChange={(e) => setAlamat(e.target.value)}
+                  placeholder="Jl. Contoh Raya No. 12..."
+                  className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Pesan atau Doa untuk Anak Asuh
-                </label>
+                <label className="block text-[11px] font-bold text-[#1e293b] mb-1">Keterangan / Pesan Doa untuk Anak Asuh</label>
                 <textarea
-                  rows="2"
-                  value={pesanDoa}
-                  onChange={(e) => setPesanDoa(e.target.value)}
-                  placeholder="Tuliskan kata penyemangat untuk adik-adik kita..."
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-gnota-500"
-                ></textarea>
+                  rows={2}
+                  value={keterangan}
+                  onChange={(e) => setKeterangan(e.target.value)}
+                  className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px]"
+                />
               </div>
             </div>
           )}
 
-          {/* STEP 4: Metode Bayar & Ringkasan */}
-          {step === 4 && (
-            <div className="space-y-6">
-              {/* Ringkasan Donasi */}
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                <div className="flex justify-between items-center mb-2 pb-2 border-b border-slate-200">
-                  <span className="text-xs text-slate-500">Program:</span>
-                  <span className="text-xs font-bold text-slate-800">{selectedProgram}</span>
-                </div>
-                <div className="flex justify-between items-center mb-2 pb-2 border-b border-slate-200">
-                  <span className="text-xs text-slate-500">Pilihan Paket:</span>
-                  <span className="text-xs font-semibold text-slate-700">{selectedPackageName}</span>
-                </div>
-                <div className="flex justify-between items-center mb-2 pb-2 border-b border-slate-200">
-                  <span className="text-xs text-slate-500">Donatur:</span>
-                  <span className="text-xs font-semibold text-slate-700">{isAnonim ? 'Hamba Allah (Anonim)' : donaturNama}</span>
-                </div>
-                <div className="flex justify-between items-center pt-1">
-                  <span className="text-sm font-bold text-slate-900">Total Nominal Donasi:</span>
-                  <span className="text-lg font-black text-gnota-700">
-                    {formatRupiah(customNominal ? Number(customNominal) : nominal)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Payment Method Selector */}
+          {step === 3 && (
+            <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Pilih Saluran Pembayaran
-                </label>
-                <div className="grid grid-cols-2 gap-3">
+                <label className="block font-bold text-[#1e293b] mb-1.5">Pilih Kanal Pembayaran</label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {[
-                    { id: 'QRIS', label: 'QRIS (Gopay/OVO/BCA/Dana)', icon: QrCode },
-                    { id: 'BCA Virtual Account', label: 'BCA Virtual Account', icon: Building },
-                    { id: 'Mandiri Virtual Account', label: 'Mandiri Virtual Account', icon: Building },
-                    { id: 'Transfer Bank Manual', label: 'Transfer Manual BCA/Mandiri', icon: CreditCard },
-                  ].map(method => {
-                    const Icon = method.icon;
+                    { id: 'QRIS GNOTA', label: 'QRIS Resmi GNOTA', icon: QrCode },
+                    { id: 'VA Bank Mandiri', label: 'Virtual Account Mandiri/BCA', icon: Building },
+                    { id: 'Transfer Bank GNOTA', label: 'Transfer Manual Rekening', icon: CreditCard },
+                  ].map((m) => {
+                    const Icon = m.icon;
+                    const active = metode === m.id;
                     return (
-                      <div
-                        key={method.id}
-                        onClick={() => setPaymentMethod(method.id)}
-                        className={`p-3 rounded-xl border cursor-pointer flex items-center gap-3 transition-all ${
-                          paymentMethod === method.id
-                            ? 'border-gnota-600 bg-gnota-50 ring-2 ring-gnota-200'
-                            : 'border-slate-200 hover:border-slate-300'
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setMetode(m.id)}
+                        className={`p-3 rounded-[8px] border text-left flex items-center gap-2 ${
+                          active
+                            ? 'bg-[#eff6ff] border-[#0059a4] ring-1 ring-[#0059a4]'
+                            : 'bg-white border-[#e2e8f0]'
                         }`}
                       >
-                        <div className={`p-2 rounded-lg ${paymentMethod === method.id ? 'bg-gnota-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <span className="text-xs font-bold text-slate-800">{method.label}</span>
-                      </div>
+                        <Icon className="w-4 h-4 text-[#0059a4] shrink-0" />
+                        <span className="font-semibold text-[12px]">{m.label}</span>
+                      </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Payment Preview / QRIS Simulation */}
-              {paymentMethod === 'QRIS' && (
-                <div className="text-center p-4 bg-white border border-slate-200 rounded-2xl flex flex-col items-center">
-                  <p className="text-xs font-bold text-slate-700 mb-2">Scan QRIS Nasional untuk Donasi</p>
-                  <div className="w-36 h-36 bg-slate-900 rounded-xl p-2 flex items-center justify-center text-white mb-2 shadow-sm">
-                    <QrCode className="w-28 h-28 text-white" />
-                  </div>
-                  <p className="text-[11px] text-slate-500">Mendukung GoPay, OVO, Dana, ShopeePay, BCA Mobile, Livin Mandiri, BRImo</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* STEP 5: SUCCESS & RECEIPT */}
-          {step === 5 && createdDonation && (
-            <div className="text-center py-6 space-y-5">
-              <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto ring-8 ring-emerald-50">
-                <Check className="w-8 h-8 stroke-[3]" />
-              </div>
-
               <div>
-                <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">
-                  Terverifikasi Sah
-                </span>
-                <h3 className="text-2xl font-extrabold text-slate-900 mt-2">
-                  Terima Kasih, Orang Tua Asuh!
-                </h3>
-                <p className="text-xs text-slate-600 mt-1 max-w-md mx-auto">
-                  Donasi sebesar <strong className="text-slate-900">{formatRupiah(createdDonation.nominal)}</strong> telah tercatat di sistem Gerakan Nasional Orang Tua Asuh.
-                </p>
+                <label className="block text-[11px] font-bold text-[#1e293b] mb-1">
+                  Nomor Referensi / Bukti Transfer (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={buktiTransferRef}
+                  onChange={(e) => setBuktiTransferRef(e.target.value)}
+                  placeholder="Contoh: TRF-BCA-2026xxxx (Tim Keuangan akan memverifikasi mutasi)"
+                  className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] tabular-nums"
+                />
               </div>
 
-              {/* Quick Receipt Summary Card */}
-              <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 max-w-md mx-auto text-left text-xs space-y-2">
+              <div className="p-4 rounded-[8px] bg-[#f8fafc] border border-[#cbd5e1] space-y-2 text-[12px]">
+                <div className="font-bold text-[#1e293b]">Ringkasan Donasi Sebelum Penerbitan UTK &amp; Kuitansi</div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">No. Registrasi Kuitansi:</span>
-                  <span className="font-mono font-bold text-gnota-700">{createdDonation.id}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Nama Donatur:</span>
-                  <span className="font-semibold text-slate-800">{createdDonation.donaturNama}</span>
+                  <span className="text-[#64748b]">Donatur / OTA</span>
+                  <span className="font-bold">{isAnonim ? 'Hamba Allah (Anonim)' : nama}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Penerima Manfaat:</span>
-                  <span className="font-semibold text-slate-800">{createdDonation.anakAsuhNama}</span>
+                  <span className="text-[#64748b]">Peruntukan</span>
+                  <span className="font-semibold">{split.unitCount} Anak Asuh {tier} ({BUCKET_LABELS[bucket]?.short})</span>
                 </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-400">Status Penyaluran:</span>
-                  <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded text-right">
-                    Siap Disalurkan (Paket Seragam & Alat Tulis)
-                  </span>
+                <div className="flex justify-between">
+                  <span className="text-[#64748b]">Nominal Donasi</span>
+                  <span className="font-extrabold text-[#0059a4] tabular-nums">{formatRupiah(effectiveNominal)}</span>
                 </div>
-              </div>
-
-              {/* Aksi Langsung Cetak / Download / Salin Link */}
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1 max-w-md mx-auto">
-                <button
-                  onClick={() => printReceipt(createdDonation)}
-                  className="flex-1 min-w-[100px] bg-gnota-700 hover:bg-gnota-800 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Cetak</span>
-                </button>
-                <button
-                  onClick={() => downloadReceiptPDF(createdDonation)}
-                  className="flex-1 min-w-[115px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors"
-                >
-                  <FileDown className="w-3.5 h-3.5" />
-                  <span>Download PDF</span>
-                </button>
-                <button
-                  onClick={() => downloadReceiptPNG(createdDonation)}
-                  className="flex-1 min-w-[115px] bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors"
-                >
-                  <ImageIcon className="w-3.5 h-3.5" />
-                  <span>Download PNG</span>
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                <button
-                  onClick={() => onShowReceipt(createdDonation)}
-                  className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow-md transition-colors"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Buka Kuitansi Lengkap</span>
-                </button>
-                <button
-                  onClick={() => copyToClipboard(buildReceiptShareUrl(createdDonation), `Link Kuitansi ${createdDonation.id}`)}
-                  className="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 transition-colors"
-                >
-                  <Link2 className="w-3.5 h-3.5 text-gnota-600" />
-                  <span>Salin Link</span>
-                </button>
-                <button
-                  onClick={onClose}
-                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-5 py-2.5 rounded-xl text-xs transition-colors"
-                >
-                  Selesai
-                </button>
+                <div className="text-[11px] text-[#475569] italic">{terbilangRupiah(effectiveNominal)}</div>
               </div>
             </div>
           )}
 
+          {step === 4 && result && (
+            <div className="space-y-4">
+              <div className="p-3.5 rounded-[8px] bg-[#f0fdf4] border border-[#86efac] text-[#166534] space-y-1">
+                <div className="font-bold flex items-center gap-1.5 text-[13px]">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Donasi Berhasil Diinput &amp; Masuk Antrean Dashboard Staf!
+                </div>
+                <div className="text-[11.5px]">
+                  Data OTA (<strong>{result.donorRecord.kodeAlokasi}</strong>) &amp; transaksi <strong>{result.donationRecord.kuitansiNo}</strong> otomatis tercatat di sistem Admin untuk diverifikasi Tim Keuangan dan dialokasikan ke Anak Asuh Form A-1.
+                </div>
+              </div>
+
+              {/* Tombol Cetak, PDF, PNG, Salin Link */}
+              <div className="flex flex-wrap items-center gap-2">
+                <GnotaButton size="sm" variant="primary" onClick={handlePdf}>
+                  <FileDown className="w-3.5 h-3.5" /> Download PDF UTK &amp; Kuitansi
+                </GnotaButton>
+                <GnotaButton size="sm" variant="secondary" onClick={handlePrint}>
+                  <Printer className="w-3.5 h-3.5" /> Cetak A4
+                </GnotaButton>
+                <GnotaButton size="sm" variant="secondary" onClick={handlePng}>
+                  <ImageIcon className="w-3.5 h-3.5" /> Download PNG
+                </GnotaButton>
+                <GnotaButton
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    copyToClipboard(
+                      buildPageUrl({ page: 'portal', verify: result.donationRecord.kuitansiNo }),
+                      'Link Verifikasi Kuitansi'
+                    )
+                  }
+                >
+                  <Link2 className="w-3.5 h-3.5" /> Salin Link Kuitansi
+                </GnotaButton>
+              </div>
+
+              {/* Preview Kartu 2 Dokumen: UTK + Kuitansi Resmi */}
+              <div className="border border-[#cbd5e1] rounded-[8px] p-4 bg-[#f8fafc] space-y-4 text-[11px]">
+                {/* Surat UTK */}
+                <div className="bg-white border border-[#e2e8f0] rounded-[6px] p-4 space-y-2">
+                  <div className="flex items-center gap-2.5 pb-2 border-b-2 border-[#0059a4]">
+                    <img src="./logo-gnota.png" alt="Logo GNOTA" className="w-9 h-9 rounded-full object-cover bg-white shrink-0" />
+                    <div>
+                      <div className="font-extrabold text-[#0059a4] text-[12px]">{YAYASAN_INFO.namaResmi}</div>
+                      <div className="text-[9.5px] text-[#64748b]">{YAYASAN_INFO.alamat}</div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-2 pt-1">
+                    <div>
+                      <div>Nomor Surat UTK: <strong>{result.donationRecord.utkNo}</strong></div>
+                      <div>Perihal: <strong className="italic">Ucapan Terima Kasih</strong></div>
+                    </div>
+                    <StatusBadge status="warning">Menunggu Verifikasi Keuangan</StatusBadge>
+                  </div>
+                  <p>
+                    Kepada Yth. <strong>{result.donationRecord.donorNama}</strong>, Yayasan GNOTA mengucapkan terima kasih atas bantuan dana pendidikan sebesar{' '}
+                    <strong className="text-[#0059a4]">{formatRupiah(result.donationRecord.grossNominal)}</strong> ({terbilangRupiah(result.donationRecord.grossNominal)}) untuk {result.donationRecord.unitCount} Anak Asuh ({result.donationRecord.tier}).
+                  </p>
+                  <div className="text-right font-bold underline pt-1">{OFFICIAL_SIGNATORIES.ketua.name} (Ketua Pengurus)</div>
+                </div>
+
+                {/* Kuitansi Resmi */}
+                <div className="bg-white border border-[#e2e8f0] rounded-[6px] p-4 space-y-1.5">
+                  <div className="flex items-center justify-between border-b border-[#cbd5e1] pb-1.5">
+                    <span className="font-extrabold text-[#0059a4] uppercase">Kuitansi Penerimaan Donasi</span>
+                    <span className="font-bold tabular-nums">{result.donationRecord.kuitansiNo}</span>
+                  </div>
+                  <div className="grid grid-cols-[115px_1fr] gap-y-0.5">
+                    <span>Telah terima dari</span><span className="font-bold">: {result.donationRecord.donorNama}</span>
+                    <span>Nominal &amp; Terbilang</span><span className="font-bold tabular-nums">: {formatRupiah(result.donationRecord.grossNominal)}</span>
+                    <span>Kode Alokasi OTA</span><span className="font-bold text-[#0059a4]">: {result.donationRecord.kodeAlokasi}</span>
+                    <span>Ref Mutasi / Kanal</span><span>: {result.donationRecord.buktiTransferRef}</span>
+                    <span>Bendahara</span><span className="font-semibold">: {OFFICIAL_SIGNATORIES.bendahara.name}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Modal Footer / Navigation Controls */}
-        {step < 5 && (
-          <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
-            {step > 1 ? (
-              <button
-                onClick={() => setStep(prev => prev - 1)}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-200/60 transition-colors"
+        {/* Footer */}
+        <div className="px-4 sm:px-6 py-3 border-t border-[#e5e7eb] bg-[#f8fafc] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          {step < 4 ? (
+            <>
+              <GnotaButton
+                size="sm"
+                variant="secondary"
+                onClick={() => (step > 1 ? setStep((s) => s - 1) : handleClose())}
               >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Kembali</span>
-              </button>
-            ) : (
-              <div></div>
-            )}
-
-            {step < 4 ? (
-              <button
-                onClick={handleNext}
-                className="flex items-center gap-1.5 px-6 py-2.5 bg-gnota-600 hover:bg-gnota-700 text-white text-xs font-bold rounded-xl shadow-md transition-all"
+                <ChevronLeft className="w-3.5 h-3.5" />
+                {step === 1 ? 'Batal' : 'Kembali'}
+              </GnotaButton>
+              {step < 3 ? (
+                <GnotaButton size="sm" variant="primary" onClick={handleNext}>
+                  Lanjut ke Langkah {step + 1} <ChevronRight className="w-3.5 h-3.5" />
+                </GnotaButton>
+              ) : (
+                <GnotaButton size="sm" variant="primary" disabled={isProcessing} onClick={handleSubmitDonation}>
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  {isProcessing ? 'Memproses & Menerbitkan UTK...' : 'Kirim Donasi & Terbitkan UTK'}
+                </GnotaButton>
+              )}
+            </>
+          ) : (
+            <>
+              <GnotaButton
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  handleClose();
+                  navigateTo('dashboard', 'donasi-kuitansi');
+                }}
               >
-                <span>Lanjutkan</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            ) : (
-              <button
-                onClick={handleCompleteDonation}
-                disabled={isProcessing}
-                className="flex items-center gap-2 px-7 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md transition-all disabled:opacity-50"
-              >
-                {isProcessing ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    <span>Memproses Transaksi...</span>
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>Konfirmasi & Bayar Donasi</span>
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-        )}
-
+                Lihat di Dashboard Staf (Langkah 2) <ArrowRight className="w-3.5 h-3.5" />
+              </GnotaButton>
+              <GnotaButton size="sm" variant="primary" onClick={handleClose}>
+                Selesai &amp; Tutup
+              </GnotaButton>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

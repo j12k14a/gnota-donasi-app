@@ -143,7 +143,7 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
       },
     });
     onClose();
-    if (onOpenPrint && isVerified) {
+    if (onOpenPrint) {
       onOpenPrint(record);
     }
   };

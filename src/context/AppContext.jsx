@@ -11,7 +11,7 @@ import {
   initialDistributionHistory,
   initialAuditLogs,
 } from '../data/mockGnotaData';
-import { computeJunePromotionPreview } from '../utils/gnotaMath';
+import { computeJunePromotionPreview, calculateDonationSplit } from '../utils/gnotaMath';
 
 const AppContext = createContext(null);
 
@@ -343,6 +343,130 @@ export function AppProvider({ children }) {
       showToast(`Dana ${target.kuitansiNo} diverifikasi Tim Keuangan & siap diterbitkan UTK.`, 'success');
     },
     [donations, logAuditEvent, showToast]
+  );
+
+  /**
+   * PORTAL PUBLIK -> ADMIN: Donatur mengisi form donasi online, otomatis masuk Master OTA,
+   * Ledger Donasi (Menunggu Verifikasi Keuangan), & langsung dibuatkan Surat UTK + Kuitansi.
+   */
+  const submitPublicDonation = useCallback(
+    ({
+      nama,
+      isAnonim = false,
+      kategori = 'INDIVIDU',
+      email,
+      telepon,
+      kota,
+      alamat,
+      pic,
+      tier = 'SD',
+      bucket = 'RESTRICTED_AID',
+      grossNominal = 250000,
+      metode = 'QRIS GNOTA',
+      buktiTransferRef,
+      keterangan,
+    }) => {
+      const displayNama = isAnonim ? 'Hamba Allah (Anonim)' : String(nama || 'Donatur GNOTA').trim();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const existingDonor = donors.find(
+        (d) =>
+          (cleanEmail && d.email?.toLowerCase() === cleanEmail) ||
+          (!isAnonim && d.nama.toLowerCase() === displayNama.toLowerCase())
+      );
+
+      const donorSeq = String(donors.length + 1).padStart(3, '0');
+      const donorPrefix = kategori === 'PAYROLL_UMBRELLA' ? 'OTA-PAY' : kategori === 'CSR_LANGSUNG' ? 'OTA-CSR' : 'OTA-IND';
+      const donorCanonicalId = existingDonor ? existingDonor.canonicalId : `${donorPrefix}-${donorSeq}`;
+      const kodeAlokasi = existingDonor ? existingDonor.kodeAlokasi : `WEB26${donorSeq}`;
+      const gross = Math.max(0, Number(grossNominal) || 0);
+
+      const donorRecord = existingDonor
+        ? {
+            ...existingDonor,
+            telepon: telepon || existingDonor.telepon,
+            kota: kota || existingDonor.kota,
+            alamat: alamat || existingDonor.alamat,
+            totalKomitmen: (existingDonor.totalKomitmen || 0) + gross,
+          }
+        : {
+            canonicalId: donorCanonicalId,
+            nama: displayNama,
+            kategori,
+            pic: String(pic || displayNama).trim(),
+            email: String(email || 'donatur@gn-ota.or.id').trim(),
+            telepon: String(telepon || '-').trim(),
+            alamat: String(alamat || kota || 'Indonesia').trim(),
+            kota: String(kota || 'Indonesia').trim(),
+            kodeAlokasi,
+            totalKomitmen: gross,
+          };
+
+      setDonors((prev) =>
+        existingDonor
+          ? prev.map((d) => (d.canonicalId === donorCanonicalId ? donorRecord : d))
+          : [donorRecord, ...prev]
+      );
+
+      const split = calculateDonationSplit(gross, tier, bucket, tahunAjaran);
+      const seqNum = donations.length + 1;
+      const utkSeq = 607 + seqNum;
+      const kwSeq = 24600 + seqNum;
+      const today = new Date().toISOString().split('T')[0];
+
+      const donationRecord = {
+        id: `TRX-2026-${String(seqNum).padStart(3, '0')}`,
+        utkNo: `${utkSeq}/PP/YLGN-OTA/VII/2026`,
+        kuitansiNo: `${kwSeq}/BDH/PP/VII/2026`,
+        donorCanonicalId,
+        donorNama: displayNama,
+        kodeAlokasi,
+        tahunAjaran,
+        tahap,
+        tanggal: today,
+        tier,
+        bucket,
+        grossNominal: gross,
+        unitCount: split.unitCount,
+        netAid: split.netAid,
+        opsFee: split.opsFee,
+        sisaOps: split.sisaOps,
+        verifikasiKeuangan: 'Menunggu Verifikasi Keuangan',
+        verifikatorKeuangan: 'Antrean Verifikasi Keuangan',
+        tglVerifikasiKeuangan: null,
+        buktiTransferRef:
+          String(buktiTransferRef || '').trim() ||
+          `${String(metode).replace(/\s+/g, '-').toUpperCase()}-${Date.now().toString().slice(-6)}`,
+        keterangan:
+          String(keterangan || '').trim() ||
+          `Donasi Online (${metode}) Program ${tier} ${tahunAjaran}`,
+        status: 'Menunggu Verifikasi Keuangan',
+      };
+
+      setDonations((prev) => [donationRecord, ...prev]);
+
+      logAuditEvent(
+        'PORTAL_DONATION_SUBMITTED',
+        donationRecord.kuitansiNo,
+        null,
+        {
+          donorNama: displayNama,
+          kodeAlokasi,
+          grossNominal: gross,
+          tier,
+          bucket,
+          verifikasiKeuangan: donationRecord.verifikasiKeuangan,
+        },
+        'Portal Donatur Publik'
+      );
+
+      showToast(
+        `Donasi ${donationRecord.kuitansiNo} masuk ke Dashboard Staf! Surat UTK & Kuitansi siap dicetak/diunduh.`,
+        'success'
+      );
+
+      return { donationRecord, donorRecord };
+    },
+    [donors, donations.length, tahunAjaran, tahap, logAuditEvent, showToast]
   );
 
   /**
@@ -787,6 +911,7 @@ export function AppProvider({ children }) {
         logAuditEvent,
         commitMasterOta,
         commitDonasiUtk,
+        submitPublicDonation,
         verifyDonationKeuangan,
         commitFormA1,
         commitStudentAllocation,
