@@ -1,458 +1,454 @@
-import React, { useState } from 'react';
-import { useApp } from '../../context/AppContext';
-import { GnotaButton, StatusBadge, GnotaInput } from '../ui/GnotaPrimitives';
-import { formatRupiah } from '../../utils/sopValidators';
+import React, { useState, useEffect } from 'react';
+import { useApp, updateUrlParams } from '../../context/AppContext';
+import { calculateDonationSplit, formatRupiah } from '../../utils/gnotaMath';
+import { GnotaButton, StatusBadge } from '../ui/GnotaPrimitives';
 import {
-  ShieldCheck,
-  FileSpreadsheet,
-  ArrowRight,
-  Search,
-  Building2,
-  GraduationCap,
-  MapPin,
   CheckCircle2,
+  ShieldCheck,
+  Search,
+  Lock,
+  ArrowRight,
+  HeartHandshake,
+  History,
+  Menu,
   X,
-  Download,
-  FileCheck2,
-  ClipboardList,
-  Wallet,
-  GitMerge,
-  FileText,
+  FileSearch,
+  Layers,
+  GraduationCap,
 } from 'lucide-react';
 
 export default function PortalView() {
-  const { navigateTo, donations, liaaList, showToast, tahunAjaran } = useApp();
-  const [verifyOpen, setVerifyOpen] = useState(false);
-  const [templateOpen, setTemplateOpen] = useState(false);
-  const [queryCode, setQueryCode] = useState('KWT/GNOTA/2026/001');
-  const [verifyResult, setVerifyResult] = useState(null);
+  const {
+    donations,
+    liaaList,
+    distributionHistory,
+    tahunAjaran,
+    urlVerifyCode,
+    setUrlVerifyCode,
+    navigateTo,
+    buildPageUrl,
+  } = useApp();
 
-  const handleVerify = (e) => {
-    e.preventDefault();
-    const q = queryCode.trim().toLowerCase();
-    const foundKwt = donations.find(
-      (d) => d.kuitansiNo.toLowerCase() === q || d.utkNo.toLowerCase() === q
-    );
-    if (foundKwt) {
-      setVerifyResult({
-        type: 'KUITANSI',
-        valid: true,
-        code: foundKwt.kuitansiNo,
-        donor: foundKwt.donorNama,
-        amount: formatRupiah(foundKwt.grossNominal),
-        detail: `${foundKwt.unitCount} Anak Asuh (${foundKwt.tier}) · Kode Alokasi ${foundKwt.kodeAlokasi}`,
-        date: foundKwt.tanggal,
-      });
-      return;
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [verifyModalOpen, setVerifyModalOpen] = useState(Boolean(urlVerifyCode));
+  const [verifyInput, setVerifyInput] = useState(urlVerifyCode || '');
+  const [simTier, setSimTier] = useState('SD');
+  const [simBucket, setSimBucket] = useState('RESTRICTED_AID');
+  const [simAmount, setSimAmount] = useState(2500000);
+
+  useEffect(() => {
+    if (urlVerifyCode) {
+      setVerifyInput(urlVerifyCode);
+      setVerifyModalOpen(true);
     }
-    const foundLiaa = liaaList.find((l) => l.liaaNo.toLowerCase() === q);
-    if (foundLiaa) {
-      setVerifyResult({
-        type: 'SURAT LIAA',
-        valid: foundLiaa.e2Verified,
-        code: foundLiaa.liaaNo,
-        donor: foundLiaa.donorNama,
-        amount: formatRupiah(foundLiaa.tierRows.reduce((s, r) => s + r.subtotal, 0)),
-        detail: `${foundLiaa.schoolNama} · Status: ${foundLiaa.status}`,
-        date: foundLiaa.generatedAt || 'Menunggu Form E-2',
-      });
-      return;
-    }
-    setVerifyResult({ valid: false, code: queryCode });
+  }, [urlVerifyCode]);
+
+  const publishedHistory = distributionHistory.filter((h) => h.publishedToWeb);
+  const simSplit = calculateDonationSplit(simAmount, simTier, simBucket, tahunAjaran);
+
+  // Pencarian Kuitansi / UTK / LIAA terverifikasi tanpa membocorkan data pribadi penuh anak asuh
+  const matchedReceipt = verifyInput.trim()
+    ? donations.find(
+        (d) =>
+          d.kuitansiNo.toLowerCase().includes(verifyInput.trim().toLowerCase()) ||
+          d.utkNo.toLowerCase().includes(verifyInput.trim().toLowerCase()) ||
+          d.kodeAlokasi.toLowerCase() === verifyInput.trim().toLowerCase()
+      )
+    : null;
+
+  const matchedLiaa = verifyInput.trim()
+    ? liaaList.find((l) => l.liaaNo.toLowerCase().includes(verifyInput.trim().toLowerCase()))
+    : null;
+
+  const openVerify = (prefill = '') => {
+    setVerifyInput(prefill);
+    setVerifyModalOpen(true);
+    updateUrlParams({ page: 'portal', verify: prefill || undefined });
   };
 
-  const sopStages = [
-    {
-      step: 'Tahap 1',
-      title: 'Form A & A-1',
-      desc: 'Intake daftar anak asuh oleh sekolah mitra dengan validasi duplikat NISN, blokir PIP/PKH, dan ringkasan Form A otomatis.',
-      icon: ClipboardList,
-    },
-    {
-      step: 'Tahap 2',
-      title: 'UTK & Kuitansi',
-      desc: 'Pencatatan transfer donatur ke 5 Kantong Dana (Aid, Ops Rp 25rb, Zakat 0% Ops, Umum, Sisa Ops) sesuai tarif TA.',
-      icon: Wallet,
-    },
-    {
-      step: 'Tahap 3',
-      title: 'Reservasi & Memo Ketua',
-      desc: 'Matching saldo OTA ke sekolah terverifikasi & otorisasi Memo Ketua dengan 3 pejabat penandatangan + scan PDF.',
-      icon: GitMerge,
-    },
-    {
-      step: 'Tahap 4',
-      title: 'Monitoring Form E-2',
-      desc: 'Verifikasi tanda terima sekolah, pemantauan SLA 30 hari pasca-cair, dan penyesuaian dana tidak diambil.',
-      icon: FileCheck2,
-    },
-    {
-      step: 'Tahap 5',
-      title: 'Surat LIAA & Detil AA',
-      desc: 'Penerbitan Laporan Pertanggungjawaban kepada OTA terkunci pada baris jenjang database setelah E-2 terverifikasi.',
-      icon: FileText,
-    },
-  ];
+  const closeVerify = () => {
+    setVerifyModalOpen(false);
+    setUrlVerifyCode('');
+    updateUrlParams({ page: 'portal', verify: undefined });
+  };
+
+  const scrollToSection = (id) => {
+    setMobileMenuOpen(false);
+    navigateTo('public', 'overview', id);
+  };
+
+  const maskDonor = (name = '') => {
+    if (name.length <= 8) return name;
+    return `${name.slice(0, 8)}*** (Identitas Terlindungi)`;
+  };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-[#1e293b] flex flex-col">
-      {/* Portal Top Header (64px) */}
-      <header className="sticky top-0 z-30 h-16 bg-white border-b border-[#e5e7eb] shadow-1">
-        <div className="max-w-[1440px] mx-auto h-full px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <img src="./logo-gnota.png" alt="Logo Yayasan GNOTA" className="w-9 h-9 object-contain rounded-[4px]" />
-            <div>
-              <div className="text-[16px] font-bold text-[#1e293b] leading-tight">Yayasan GNOTA</div>
-              <div className="text-[11px] text-[#64748b] font-medium">
-                Gerakan Nasional Orang Tua Asuh · Portal Akuntabilitas
-              </div>
+    <div className="min-h-screen bg-[#f8fafc] text-[#1e293b] overflow-x-hidden">
+      {/* Banner Privasi & Akreditasi Resmi */}
+      <div className="bg-[#0059a4] text-white text-[11px] py-1.5 px-4 text-center font-medium">
+        Yayasan Gerakan Nasional Orang Tua Asuh (GNOTA) · Terakreditasi A Kemensos RI · Data Anak Asuh &amp; Donatur Dilindungi Secara Internal
+      </div>
+
+      {/* Header Navbar */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#e5e7eb]">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="./logo-gnota.png"
+              alt="Logo Resmi GNOTA"
+              className="w-10 h-10 rounded-full object-cover bg-white shrink-0 border border-[#e2e8f0]"
+            />
+            <div className="min-w-0">
+              <div className="font-extrabold text-[15px] text-[#0059a4] tracking-tight truncate">GNOTA</div>
+              <div className="text-[10.5px] text-[#64748b] truncate">Gerakan Nasional Orang Tua Asuh</div>
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center gap-6 text-[14px] font-medium text-[#64748b]" aria-label="Navigasi Portal">
-            <a href="#transparansi" className="hover:text-[#0070cc] transition-colors duration-150">
-              Transparansi {tahunAjaran}
-            </a>
-            <a href="#akses-cepat" className="hover:text-[#0070cc] transition-colors duration-150">
-              Layanan Cepat
-            </a>
-            <a href="#sop-gnota" className="hover:text-[#0070cc] transition-colors duration-150">
-              Pedoman SOP
-            </a>
+          <nav aria-label="Navigasi Portal Publik" className="hidden lg:flex items-center gap-5 text-[12.5px] font-semibold text-[#475569]">
+            <a href="#beranda" onClick={(e) => { e.preventDefault(); scrollToSection('beranda'); }} className="hover:text-[#0059a4]">Beranda</a>
+            <a href="#paket" onClick={(e) => { e.preventDefault(); scrollToSection('paket'); }} className="hover:text-[#0059a4]">Kalkulator Bantuan</a>
+            <a href="#alur-sop" onClick={(e) => { e.preventDefault(); scrollToSection('alur-sop'); }} className="hover:text-[#0059a4]">Transparansi 10 Langkah</a>
+            <a href="#history-web" onClick={(e) => { e.preventDefault(); scrollToSection('history-web'); }} className="hover:text-[#0059a4]">History Penyaluran</a>
           </nav>
 
-          <GnotaButton variant="portal" size="md" onClick={() => navigateTo('dashboard', 'overview')}>
-            <span>Masuk Dashboard Admin</span>
-            <ArrowRight className="w-4 h-4" />
-          </GnotaButton>
+          <div className="hidden sm:flex items-center gap-2 shrink-0">
+            <GnotaButton size="sm" variant="secondary" onClick={() => openVerify('24601/BDH/PP/VII/2026')}>
+              <FileSearch className="w-3.5 h-3.5" /> Cek Kuitansi / LIAA
+            </GnotaButton>
+            <a
+              href={buildPageUrl({ page: 'dashboard', menu: 'overview' })}
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('dashboard', 'overview');
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#0059a4] hover:bg-[#004580] text-white text-[12px] font-bold transition-colors"
+            >
+              Dashboard Staf GNOTA <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          {/* Mobile Hamburger */}
+          <button
+            type="button"
+            aria-label="Buka Menu"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="sm:hidden p-2 rounded-[6px] border border-[#e2e8f0] text-[#1e293b]"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
+
+        {mobileMenuOpen && (
+          <div className="sm:hidden border-t border-[#e5e7eb] bg-white px-4 py-3 space-y-2 text-[13px]">
+            <button type="button" onClick={() => scrollToSection('beranda')} className="block w-full text-left py-1.5 font-semibold">Beranda</button>
+            <button type="button" onClick={() => scrollToSection('paket')} className="block w-full text-left py-1.5 font-semibold">Kalkulator Bantuan</button>
+            <button type="button" onClick={() => scrollToSection('alur-sop')} className="block w-full text-left py-1.5 font-semibold">Transparansi 10 Langkah</button>
+            <button type="button" onClick={() => scrollToSection('history-web')} className="block w-full text-left py-1.5 font-semibold">History Penyaluran Tahunan</button>
+            <div className="pt-2 flex flex-col gap-2">
+              <GnotaButton size="sm" variant="secondary" className="w-full" onClick={() => { setMobileMenuOpen(false); openVerify(''); }}>
+                Cek Kuitansi / LIAA
+              </GnotaButton>
+              <GnotaButton size="sm" variant="primary" className="w-full" onClick={() => { setMobileMenuOpen(false); navigateTo('dashboard', 'overview'); }}>
+                Masuk Dashboard Staf
+              </GnotaButton>
+            </div>
+          </div>
+        )}
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-6 py-8 space-y-8">
-        {/* Hero Banner (radius.lg = 16px) */}
-        <section
-          id="transparansi"
-          className="rounded-[16px] bg-gradient-to-br from-[#0070cc] to-[#0059a4] text-white p-8 shadow-2 relative overflow-hidden"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[4px] bg-white/15 text-white text-[12px] font-semibold">
-                <ShieldCheck className="w-4 h-4" />
-                Portal Resmi Transparansi &amp; Tata Kelola {tahunAjaran}
-              </span>
-              <h1 className="text-[30px] md:text-[36px] font-bold leading-tight tracking-tight">
-                Akuntabilitas Penyaluran Bantuan Pendidikan Nasional
-              </h1>
-              <p className="text-[16px] leading-[24px] text-[#e0effe] max-w-2xl">
-                Memastikan setiap rupiah amanah Orang Tua Asuh (OTA) tersalurkan tepat sasaran kepada anak asuh
-                rawan putus sekolah melalui segregasi 5 Kantong Dana dan verifikasi berjenjang Form A-1 hingga Surat LIAA.
-              </p>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <GnotaButton
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => navigateTo('dashboard', 'overview')}
-                  className="bg-white text-[#0059a4] border-transparent hover:bg-[#f0f7ff]"
+      {/* Hero Section */}
+      <section id="beranda" className="bg-gradient-to-br from-[#f0f7ff] via-white to-[#fffbeb] border-b border-[#e5e7eb] py-10 sm:py-16">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#0059a4] text-[11px] font-bold">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              PROGRAM DONASI PENDIDIKAN {tahunAjaran}
+            </div>
+            <h1 className="text-[28px] sm:text-[40px] font-extrabold text-[#0f172a] leading-tight tracking-tight">
+              Satu Demi Satu Membantu Anak Indonesia{' '}
+              <span className="text-[#0059a4]">Tetap Bersekolah</span>
+            </h1>
+            <p className="text-[14px] sm:text-[15px] text-[#475569] leading-relaxed max-w-2xl">
+              Setiap donasi Orang Tua Asuh (OTA) diverifikasi secara ketat oleh Tim Keuangan, diterbitkan Surat UTK &amp; Kuitansi resmi, disalurkan ke sekolah tervalidasi Form A-1, diawasi dengan Form E-2 bertanda tangan, serta dilaporkan melalui Surat LIAA.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <GnotaButton variant="primary" size="md" onClick={() => scrollToSection('paket')}>
+                <HeartHandshake className="w-4 h-4" /> Hitung Paket Anak Asuh
+              </GnotaButton>
+              <GnotaButton variant="secondary" size="md" onClick={() => openVerify('24601/BDH/PP/VII/2026')}>
+                <Search className="w-4 h-4" /> Verifikasi Kuitansi / LIAA
+              </GnotaButton>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+            <div className="bg-white border border-[#e5e7eb] rounded-[10px] p-4 shadow-1">
+              <div className="text-[11px] font-bold text-[#64748b] uppercase">Cakupan Provinsi</div>
+              <div className="text-[24px] font-extrabold text-[#0059a4] tabular-nums mt-1">{publishedHistory[0]?.totalProvinsi || 22} Provinsi</div>
+              <div className="text-[11px] text-[#64748b] mt-0.5">Referensi Master Wilayah Tetap</div>
+            </div>
+            <div className="bg-white border border-[#e5e7eb] rounded-[10px] p-4 shadow-1">
+              <div className="text-[11px] font-bold text-[#64748b] uppercase">Bantuan Anak SD</div>
+              <div className="text-[24px] font-extrabold text-[#1e293b] tabular-nums mt-1">Rp 250 rb</div>
+              <div className="text-[11px] text-[#15803d] font-semibold mt-0.5">Net AA Rp 225 rb + Ops 25 rb</div>
+            </div>
+            <div className="bg-white border border-[#e5e7eb] rounded-[10px] p-4 shadow-1">
+              <div className="text-[11px] font-bold text-[#64748b] uppercase">Bantuan Anak SMP</div>
+              <div className="text-[24px] font-extrabold text-[#1e293b] tabular-nums mt-1">Rp 300 rb</div>
+              <div className="text-[11px] text-[#15803d] font-semibold mt-0.5">Net AA Rp 275 rb + Ops 25 rb</div>
+            </div>
+            <div className="bg-white border border-[#e5e7eb] rounded-[10px] p-4 shadow-1">
+              <div className="text-[11px] font-bold text-[#64748b] uppercase">Bantuan Anak SMA</div>
+              <div className="text-[24px] font-extrabold text-[#1e293b] tabular-nums mt-1">Rp 450 rb</div>
+              <div className="text-[11px] text-[#15803d] font-semibold mt-0.5">Net AA Rp 425 rb + Ops 25 rb</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Kalkulator Transparansi 5 Kantong Dana */}
+      <section id="paket" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12">
+        <div className="bg-white border border-[#e5e7eb] rounded-[12px] p-5 sm:p-8 shadow-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-6 space-y-4">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0059a4] uppercase">
+              <Layers className="w-3.5 h-3.5" /> Simulasi Transparansi 5 Kantong Dana
+            </div>
+            <h2 className="text-[22px] font-extrabold text-[#1e293b]">
+              Hitung Otomatis Jumlah Anak Asuh &amp; Biaya Operasional
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#64748b] mb-1">Jenjang</label>
+                <select
+                  value={simTier}
+                  onChange={(e) => setSimTier(e.target.value)}
+                  className="w-full px-3 py-2 border border-[#e2e8f0] rounded-[6px] text-[12.5px] font-semibold bg-white"
                 >
-                  Buka Command Center Admin
-                  <ArrowRight className="w-4 h-4" />
-                </GnotaButton>
-                <button
-                  type="button"
-                  onClick={() => setVerifyOpen(true)}
-                  className="px-4 py-2.5 rounded-[8px] text-[14px] font-semibold border border-white/40 text-white hover:bg-white/10 transition-all duration-150"
+                  <option value="SD">SD / MI</option>
+                  <option value="SMP">SMP / MTs</option>
+                  <option value="SMA">SMA / SMK</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#64748b] mb-1">Kantong</label>
+                <select
+                  value={simBucket}
+                  onChange={(e) => setSimBucket(e.target.value)}
+                  className="w-full px-3 py-2 border border-[#e2e8f0] rounded-[6px] text-[12.5px] font-semibold bg-white"
                 >
-                  Verifikasi Kuitansi / Surat LIAA
-                </button>
+                  <option value="RESTRICTED_AID">Bantuan AA Reguler</option>
+                  <option value="ZAKAT">Zakat (0% Ops)</option>
+                  <option value="DONASI_UMUM">Donasi Umum</option>
+                </select>
               </div>
-            </div>
-
-            {/* Transparency Metrics */}
-            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
-              <div className="bg-white/10 backdrop-blur-xs border border-white/20 rounded-[12px] p-4 flex items-center justify-between">
-                <div>
-                  <div className="text-[12px] text-[#e0effe] font-medium">Total Anak Asuh Terbantu</div>
-                  <div className="text-[30px] font-bold tabular-nums leading-tight">14.820</div>
-                </div>
-                <div className="w-10 h-10 rounded-[8px] bg-white/15 flex items-center justify-center">
-                  <GraduationCap className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="bg-white/10 backdrop-blur-xs border border-white/20 rounded-[12px] p-4 flex items-center justify-between">
-                <div>
-                  <div className="text-[12px] text-[#e0effe] font-medium">Sekolah Mitra Terverifikasi</div>
-                  <div className="text-[30px] font-bold tabular-nums leading-tight">412</div>
-                </div>
-                <div className="w-10 h-10 rounded-[8px] bg-white/15 flex items-center justify-center">
-                  <Building2 className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="bg-white/10 backdrop-blur-xs border border-white/20 rounded-[12px] p-4 flex items-center justify-between">
-                <div>
-                  <div className="text-[12px] text-[#e0effe] font-medium">Sebaran Wilayah Indonesia</div>
-                  <div className="text-[30px] font-bold tabular-nums leading-tight">34 Provinsi</div>
-                </div>
-                <div className="w-10 h-10 rounded-[8px] bg-white/15 flex items-center justify-center">
-                  <MapPin className="w-5 h-5" />
-                </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#64748b] mb-1">Nominal (Rp)</label>
+                <input
+                  type="number"
+                  step={50000}
+                  value={simAmount}
+                  onChange={(e) => setSimAmount(Number(e.target.value))}
+                  className="w-full px-3 py-2 border border-[#e2e8f0] rounded-[6px] text-[12.5px] font-bold tabular-nums"
+                />
               </div>
             </div>
           </div>
-        </section>
 
-        {/* Quick Access Cards (3-Column Grid) */}
-        <section id="akses-cepat" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[20px] font-bold text-[#1e293b]">Akses Cepat Layanan Portal</h2>
-            <span className="text-[12px] text-[#64748b]">Operasional Admin Tunggal · WCAG 2.2 AA</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white border border-[#e5e7eb] rounded-[12px] p-6 shadow-1 hover:border-[#7cc3fd] transition-all duration-150 flex flex-col justify-between gap-4">
-              <div className="space-y-2">
-                <div className="w-10 h-10 rounded-[8px] bg-[#f0f7ff] text-[#0070cc] flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <h3 className="text-[18px] font-bold text-[#1e293b]">Masuk Dashboard Admin</h3>
-                <p className="text-[14px] text-[#64748b] leading-relaxed">
-                  Kelola usulan Form A-1, pencatatan 5 Kantong Dana, matching OTA ↔ Sekolah, Memo Ketua, Form E-2, hingga Surat LIAA.
-                </p>
-              </div>
-              <GnotaButton variant="portal" size="md" onClick={() => navigateTo('dashboard', 'overview')}>
-                Buka Dashboard Admin
-                <ArrowRight className="w-4 h-4" />
-              </GnotaButton>
+          <div className="lg:col-span-6 bg-[#f8fafc] border border-[#e2e8f0] rounded-[10px] p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2.5">
+              <span className="text-[12px] font-semibold text-[#64748b]">Dampak Pendidikan ({simTier})</span>
+              <span className="text-[20px] font-extrabold text-[#0059a4] tabular-nums">{simSplit.unitCount} Anak Asuh</span>
             </div>
-
-            <div className="bg-white border border-[#e5e7eb] rounded-[12px] p-6 shadow-1 hover:border-[#7cc3fd] transition-all duration-150 flex flex-col justify-between gap-4">
-              <div className="space-y-2">
-                <div className="w-10 h-10 rounded-[8px] bg-[#f0f7ff] text-[#0070cc] flex items-center justify-center">
-                  <FileSpreadsheet className="w-5 h-5" />
-                </div>
-                <h3 className="text-[18px] font-bold text-[#1e293b]">Unduh Template Form A-1 &amp; E-2</h3>
-                <p className="text-[14px] text-[#64748b] leading-relaxed">
-                  Pratinjau dan unduh format resmi Usulan Program Sekolah (`.xlsx`) serta Berita Acara Tanda Terima (`Form E-2`).
-                </p>
+            <div className="space-y-1.5 text-[12.5px] tabular-nums">
+              <div className="flex justify-between">
+                <span>1. Hak Bersih Anak Asuh / Zakat</span>
+                <span className="font-bold text-[#15803d]">{formatRupiah(simSplit.netAid)}</span>
               </div>
-              <GnotaButton variant="secondary" size="md" onClick={() => setTemplateOpen(true)}>
-                <Download className="w-4 h-4" />
-                Lihat &amp; Unduh Template
-              </GnotaButton>
-            </div>
-
-            <div className="bg-white border border-[#e5e7eb] rounded-[12px] p-6 shadow-1 hover:border-[#7cc3fd] transition-all duration-150 flex flex-col justify-between gap-4">
-              <div className="space-y-2">
-                <div className="w-10 h-10 rounded-[8px] bg-[#f0f7ff] text-[#0070cc] flex items-center justify-center">
-                  <Search className="w-5 h-5" />
-                </div>
-                <h3 className="text-[18px] font-bold text-[#1e293b]">Verifikasi Kuitansi / Surat LIAA</h3>
-                <p className="text-[14px] text-[#64748b] leading-relaxed">
-                  Validasi keaslian nomor Kuitansi Donasi (`KWT/GNOTA/...`) atau Laporan Pertanggungjawaban (`LIAA/GNOTA/...`).
-                </p>
+              <div className="flex justify-between">
+                <span>2. Biaya Operasional Penyaluran</span>
+                <span className="font-bold">{formatRupiah(simSplit.opsFee)}</span>
               </div>
-              <GnotaButton variant="secondary" size="md" onClick={() => setVerifyOpen(true)}>
-                <Search className="w-4 h-4" />
-                Cek Keaslian Dokumen
-              </GnotaButton>
+              <div className="flex justify-between">
+                <span>3. Sisa Pecahan ke Operasional</span>
+                <span className="font-bold">{formatRupiah(simSplit.sisaOps)}</span>
+              </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* SOP Guidelines Overview */}
-        <section id="sop-gnota" className="bg-white border border-[#e5e7eb] rounded-[12px] p-6 shadow-1 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e7eb] pb-4">
+      {/* Transparansi 10 Langkah SOP GNOTA */}
+      <section id="alur-sop" className="bg-white border-y border-[#e5e7eb] py-12">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-[18px] font-bold text-[#1e293b]">Siklus Tata Kelola SOP 5 Tahap Yayasan GNOTA</h2>
-              <p className="text-[14px] text-[#64748b]">
-                Setiap tahap dilengkapi pagar pengaman otomatis (SOP Guardrails) dan jejak audit permanen.
-              </p>
+              <h2 className="text-[22px] font-extrabold text-[#1e293b]">Alur Akuntabilitas 10 Langkah GNOTA</h2>
+              <p className="text-[13px] text-[#64748b]">Setiap rupiah melalui verifikasi berlapis antara Tim Fundraising, Keuangan, Pusat Data, Sekolah, dan OTA.</p>
             </div>
-            <StatusBadge status="verified">Tarif {tahunAjaran}: SD 250rb · SMP 300rb · SMA 450rb</StatusBadge>
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#991b1b] bg-[#fef2f2] border border-[#fecaca] px-3 py-1 rounded-full">
+              <Lock className="w-3.5 h-3.5" /> Privasi PII Anak Asuh &amp; Donatur Terjaga
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {sopStages.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.step}
-                  className="p-4 rounded-[8px] bg-[#f8fafc] border border-[#e2e8f0] space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#0059a4]">
-                      {item.step}
-                    </span>
-                    <Icon className="w-4 h-4 text-[#0070cc]" />
-                  </div>
-                  <h3 className="text-[14px] font-bold text-[#1e293b]">{item.title}</h3>
-                  <p className="text-[12px] text-[#64748b] leading-relaxed">{item.desc}</p>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-[12px]">
+            {[
+              ['1. Input Data OTA', 'Fundraising mendata identitas Donatur/OTA & Kode Alokasi.'],
+              ['2. Verifikasi Keuangan & UTK', 'Keuangan memverifikasi dana masuk, lalu terbit Surat UTK & Kuitansi.'],
+              ['3. Form A-1 & Master Wilayah', 'Pusat Data mencatat sekolah & siswa memakai tabel wilayah baku.'],
+              ['4. Alokasi Anak Asuh', 'Dana OTA dialokasikan ke siswa non-PIP di sekolah terverifikasi.'],
+              ['5. Form MKD, Memo & FPD', 'Cetak MKD pengajuan dana (FPD) ke Keuangan & persetujuan Ketua.'],
+              ['6. Cetak Form E-2', 'Daftar 12 kolom dicetak untuk TTD basah di sekolah penerima.'],
+              ['7. Audit Kembali E-2 & LPJ', 'Bukti foto & nota wajib kembali; sekolah lalai otomatis diblokir.'],
+              ['8. Surat LIAA ke OTA', 'Laporan identitas & bukti serah terima dikirim khusus ke donatur.'],
+              ['9. History Penyaluran Web', 'Rekap non-PII dipublikasikan sebagai sejarah penyaluran tahunan.'],
+              ['10. Naik Kelas Juni', 'Siswa naik kelas otomatis (SD 1-6, SMP/SMA 1-3) & siap dibantu lagi.'],
+            ].map(([title, desc]) => (
+              <div key={title} className="p-3.5 rounded-[8px] border border-[#e5e7eb] bg-[#f8fafc]">
+                <div className="font-bold text-[#0059a4] mb-1">{title}</div>
+                <div className="text-[#475569] text-[11.5px] leading-snug">{desc}</div>
+              </div>
+            ))}
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
+
+      {/* STEP 9: TABEL HISTORY PENYALURAN PUBLIK (NON-PII) */}
+      <section id="history-web" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0059a4] uppercase mb-1">
+              <History className="w-3.5 h-3.5" /> Laporan Publik Teragregasi (Langkah 9)
+            </div>
+            <h2 className="text-[22px] font-extrabold text-[#1e293b]">
+              History Penyaluran Bantuan Pendidikan per Tahun Ajaran
+            </h2>
+          </div>
+          <StatusBadge status="verified">
+            <GraduationCap className="w-3.5 h-3.5" /> Terbuka untuk Publik (Tanpa Data Pribadi)
+          </StatusBadge>
+        </div>
+
+        <div className="bg-white border border-[#e5e7eb] rounded-[10px] shadow-1 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-[12.5px]">
+              <thead>
+                <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#64748b] text-[11px] font-bold uppercase">
+                  <th className="py-3 px-4">Tahun Ajaran</th>
+                  <th className="py-3 px-4 text-right">Provinsi &amp; Sekolah</th>
+                  <th className="py-3 px-4 text-right">Anak Asuh (SD / SMP / SMA)</th>
+                  <th className="py-3 px-4 text-right">Total Tersalurkan</th>
+                  <th className="py-3 px-4 text-right">Kepatuhan LPJ E-2</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e2e8f0] tabular-nums">
+                {publishedHistory.map((row) => (
+                  <tr key={row.id} className="hover:bg-[#f0f7ff]/40">
+                    <td className="py-3.5 px-4 font-extrabold text-[#0059a4]">{row.tahunAjaran}</td>
+                    <td className="py-3.5 px-4 text-right">
+                      <span className="font-bold text-[#1e293b]">{row.totalSekolah} Sekolah</span>
+                      <div className="text-[11px] text-[#64748b]">{row.totalProvinsi} Provinsi</div>
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <span className="font-extrabold text-[#1e293b]">{row.totalSiswa.toLocaleString('id-ID')} Siswa</span>
+                      <div className="text-[11px] text-[#64748b]">
+                        SD {row.siswaSD} · SMP {row.siswaSMP} · SMA {row.siswaSMA}
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-extrabold text-[#15803d]">
+                      {formatRupiah(row.totalDana)}
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <StatusBadge status="verified">{row.closureE2Pct}% Valid E-2</StatusBadge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-[#e5e7eb] py-6 px-6 text-[12px] text-[#64748b]">
-        <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-4">
-          <span>© 2026 Yayasan GNOTA (Gerakan Nasional Orang Tua Asuh). Seluruh hak cipta dilindungi.</span>
-          <span>Standar Antarmuka: design-system-gnota · WCAG 2.2 AA</span>
+      <footer className="bg-[#0f172a] text-slate-300 py-8 px-4 sm:px-6 text-[12px]">
+        <div className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <img src="./logo-gnota.png" alt="Logo GNOTA" className="w-9 h-9 rounded-full object-cover bg-white shrink-0" />
+            <div>
+              <div className="font-bold text-white">Yayasan Lembaga Gerakan Nasional Orang Tua Asuh (YLGN-OTA)</div>
+              <div className="text-[11px] text-slate-400">Sistem Manajemen Donasi &amp; Akuntabilitas Penyaluran Pendidikan Indonesia</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => navigateTo('dashboard', 'overview')} className="text-blue-300 hover:text-white font-semibold">
+              Masuk Dashboard Staf →
+            </button>
+          </div>
         </div>
       </footer>
 
-      {/* Modal: Verifikasi Kuitansi / Surat LIAA */}
-      {verifyOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="verify-modal-title"
-        >
-          <div className="bg-white rounded-[12px] border border-[#e5e7eb] shadow-2 max-w-lg w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 id="verify-modal-title" className="text-[16px] font-bold text-[#1e293b]">
-                Verifikasi Keaslian Kuitansi &amp; Surat LIAA
-              </h3>
-              <button
-                type="button"
-                onClick={() => setVerifyOpen(false)}
-                className="p-1 rounded-[4px] text-[#64748b] hover:bg-[#f0f7ff] hover:text-[#1e293b]"
-                aria-label="Tutup modal verifikasi"
-              >
+      {/* Modal Verifikasi Kuitansi & Surat LIAA */}
+      {verifyModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-[10px] shadow-2 border border-[#e5e7eb] w-full max-w-lg overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#e5e7eb] flex items-center justify-between bg-[#f8fafc]">
+              <h3 className="text-[14px] font-bold text-[#1e293b]">Verifikasi Keaslian Kuitansi / UTK / LIAA</h3>
+              <button type="button" onClick={closeVerify} className="p-1 text-[#64748b] hover:bg-slate-200 rounded">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleVerify} className="space-y-3">
-              <GnotaInput
-                label="Nomor Kuitansi / Surat UTK / Nomor LIAA"
-                value={queryCode}
-                onChange={(e) => setQueryCode(e.target.value)}
-                placeholder="Contoh: KWT/GNOTA/2026/001 atau LIAA/GNOTA/2026/001"
-                tabular
-              />
-              <div className="flex flex-wrap gap-2 text-[11px] text-[#64748b]">
-                <span>Contoh cepat:</span>
-                <button
-                  type="button"
-                  onClick={() => setQueryCode('KWT/GNOTA/2026/001')}
-                  className="text-[#0070cc] underline"
-                >
-                  KWT/GNOTA/2026/001
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQueryCode('LIAA/GNOTA/2026/001')}
-                  className="text-[#0070cc] underline"
-                >
-                  LIAA/GNOTA/2026/001
-                </button>
-              </div>
-              <div className="flex justify-end gap-2">
-                <GnotaButton variant="secondary" onClick={() => setVerifyOpen(false)}>
-                  Tutup
-                </GnotaButton>
-                <GnotaButton type="submit" variant="portal">
-                  Periksa Dokumen
+            <div className="p-5 space-y-4 text-[12.5px]">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={verifyInput}
+                  onChange={(e) => setVerifyInput(e.target.value)}
+                  placeholder="Contoh: 24601/BDH/PP/VII/2026 atau 330/PP/YLGN-OTA/VIII/2026"
+                  className="flex-1 px-3 py-2 border border-[#cbd5e1] rounded-[6px] text-[12px]"
+                />
+                <GnotaButton size="sm" variant="primary" onClick={() => openVerify(verifyInput)}>
+                  Cek
                 </GnotaButton>
               </div>
-            </form>
 
-            {verifyResult && (
-              <div
-                className={`p-4 rounded-[8px] border text-[12px] space-y-1.5 ${
-                  verifyResult.valid
-                    ? 'bg-[#dcfce7] border-[#bbf7d0] text-[#15803d]'
-                    : 'bg-[#fee2e2] border-[#fecaca] text-[#b91c1c]'
-                }`}
-              >
-                {verifyResult.valid ? (
-                  <>
-                    <div className="font-bold flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Dokumen Sah &amp; Terdaftar ({verifyResult.type})</span>
-                    </div>
-                    <div>
-                      <strong>Nomor:</strong> <span className="tabular-nums">{verifyResult.code}</span>
-                    </div>
-                    <div>
-                      <strong>Donatur/OTA:</strong> {verifyResult.donor}
-                    </div>
-                    <div>
-                      <strong>Nominal:</strong> <span className="tabular-nums">{verifyResult.amount}</span>
-                    </div>
-                    <div>
-                      <strong>Keterangan:</strong> {verifyResult.detail} ({verifyResult.date})
-                    </div>
-                  </>
-                ) : (
-                  <div className="font-semibold">
-                    Dokumen dengan nomor &ldquo;{verifyResult.code}&rdquo; tidak ditemukan atau belum terverifikasi Form E-2.
+              {matchedReceipt ? (
+                <div className="p-4 rounded-[8px] bg-[#f0fdf4] border border-[#86efac] space-y-1.5">
+                  <div className="font-bold text-[#166534] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" /> Kuitansi / UTK Terdaftar Resmi
                   </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+                  <div>Nomor Kuitansi: <strong>{matchedReceipt.kuitansiNo}</strong></div>
+                  <div>Nomor UTK: <strong>{matchedReceipt.utkNo}</strong></div>
+                  <div>Donatur: <strong>{maskDonor(matchedReceipt.donorNama)}</strong></div>
+                  <div>Nominal: <strong className="tabular-nums">{formatRupiah(matchedReceipt.grossNominal)}</strong> ({matchedReceipt.unitCount} AA {matchedReceipt.tier})</div>
+                  <div>Status Keuangan: <strong>{matchedReceipt.verifikasiKeuangan}</strong></div>
+                </div>
+              ) : matchedLiaa ? (
+                <div className="p-4 rounded-[8px] bg-[#f0fdf4] border border-[#86efac] space-y-1.5">
+                  <div className="font-bold text-[#166534] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" /> Surat LIAA Terverifikasi Form E-2
+                  </div>
+                  <div>Nomor LIAA: <strong>{matchedLiaa.liaaNo}</strong></div>
+                  <div>Donatur: <strong>{maskDonor(matchedLiaa.donorNama)}</strong></div>
+                  <div>Status: <strong>{matchedLiaa.status}</strong> (Ref E-2: {matchedLiaa.e2Id})</div>
+                </div>
+              ) : verifyInput.trim() ? (
+                <div className="p-4 rounded-[8px] bg-[#fffbeb] border border-[#fde68a] text-[#92400e]">
+                  Nomor dokumen <strong>{verifyInput}</strong> tidak ditemukan pada arsip aktif simulasi.
+                </div>
+              ) : (
+                <div className="text-[11.5px] text-[#64748b]">
+                  Masukkan nomor Kuitansi, nomor UTK, atau nomor Surat LIAA untuk memvalidasi keaslian dokumen GNOTA.
+                </div>
+              )}
 
-      {/* Modal: Unduh Template Form A-1 & E-2 (Simulated) */}
-      {templateOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="template-modal-title"
-        >
-          <div className="bg-white rounded-[12px] border border-[#e5e7eb] shadow-2 max-w-lg w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 id="template-modal-title" className="text-[16px] font-bold text-[#1e293b]">
-                Unduh Template Resmi Yayasan GNOTA
-              </h3>
-              <button
-                type="button"
-                onClick={() => setTemplateOpen(false)}
-                className="p-1 rounded-[4px] text-[#64748b] hover:bg-[#f0f7ff]"
-                aria-label="Tutup modal template"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="space-y-2.5 text-[12px]">
-              <div className="p-3 rounded-[8px] border border-[#e2e8f0] flex items-center justify-between gap-3">
-                <div>
-                  <div className="font-bold text-[#1e293b]">Template_Formulir_A1_TA2026.xlsx</div>
-                  <div className="text-[#64748b]">Kolom wajib: NISN/NIK, Nama, L/P, Kelas, Usia, Pekerjaan Ortu, Alm, PIP/PKH</div>
-                </div>
-                <GnotaButton
-                  size="sm"
-                  variant="portal"
-                  onClick={() => {
-                    showToast('Simulasi unduh: Template_Formulir_A1_TA2026.xlsx siap digunakan.', 'success');
-                    setTemplateOpen(false);
-                  }}
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Unduh
-                </GnotaButton>
-              </div>
-              <div className="p-3 rounded-[8px] border border-[#e2e8f0] flex items-center justify-between gap-3">
-                <div>
-                  <div className="font-bold text-[#1e293b]">Formulir_E2_Monitoring_Paket.pdf</div>
-                  <div className="text-[#64748b]">Berita Acara Tanda Terima Sekolah (Batas SLA 30 Hari Pasca-Cair)</div>
-                </div>
-                <GnotaButton
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    showToast('Simulasi unduh: Formulir_E2_Monitoring_Paket.pdf berhasil diunduh.', 'success');
-                    setTemplateOpen(false);
-                  }}
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Unduh
-                </GnotaButton>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                <span className="text-[#64748b]">Coba cepat:</span>
+                <button type="button" onClick={() => setVerifyInput('24601/BDH/PP/VII/2026')} className="text-[#0059a4] underline">
+                  24601/BDH/PP/VII/2026
+                </button>
+                <span>·</span>
+                <button type="button" onClick={() => setVerifyInput('330/PP/YLGN-OTA/VIII/2026')} className="text-[#0059a4] underline">
+                  330/PP/YLGN-OTA/VIII/2026
+                </button>
               </div>
             </div>
           </div>

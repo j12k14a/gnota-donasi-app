@@ -2,35 +2,42 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StatusBadge, GnotaButton } from '../ui/GnotaPrimitives';
 import FormA1Modal from '../modals/FormA1Modal';
-import { Search, Plus, Edit3 } from 'lucide-react';
+import { Building2, Search, Plus, Edit3, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 export default function SekolahRosterView() {
-  const { schools, students } = useApp();
+  const { schools, students, tahunAjaran } = useApp();
+  const [selectedNpsn, setSelectedNpsn] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [tierFilter, setTierFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [modalState, setModalState] = useState({ open: false, mode: 'create', school: null });
 
   const filteredStudents = students.filter((st) => {
-    const school = schools.find((s) => s.npsn === st.schoolNpsn);
-    const matchTier = tierFilter === 'ALL' || school?.jenjang === tierFilter;
+    const matchSchool = selectedNpsn === 'ALL' || st.schoolNpsn === selectedNpsn;
+    const matchStatus =
+      statusFilter === 'ALL' ||
+      (statusFilter === 'FREE' && !st.allocatedCode && st.statusSiswa !== 'Lulus') ||
+      (statusFilter === 'ALLOCATED' && Boolean(st.allocatedCode)) ||
+      (statusFilter === 'GRADUATED' && st.statusSiswa === 'Lulus');
     const q = search.toLowerCase();
     const matchQ =
       !q ||
       st.nama.toLowerCase().includes(q) ||
-      st.nisn.includes(q) ||
-      (school?.nama || '').toLowerCase().includes(q);
-    return matchTier && matchQ;
+      st.nisn.toLowerCase().includes(q) ||
+      (st.namaAyah || '').toLowerCase().includes(q);
+    return matchSchool && matchStatus && matchQ;
   });
+
+  const schoolMap = Object.fromEntries(schools.map((s) => [s.npsn, s]));
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-bold text-[#1e293b]">
-            Direktori Sekolah Mitra &amp; Roster Anak Asuh
+            Data Sekolah &amp; Roster Anak Asuh Nasional
           </h1>
           <p className="text-[12px] text-[#64748b]">
-            Daftar sekolah terverifikasi beserta status alokasi Kode OTA dan penyaluran Form E-2.
+            Daftar sekolah mitra per Provinsi/Kabupaten/Kecamatan beserta status kelayakan E-2 dan histori kelas anak asuh ({tahunAjaran}).
           </p>
         </div>
         <GnotaButton
@@ -38,44 +45,66 @@ export default function SekolahRosterView() {
           size="sm"
           onClick={() => setModalState({ open: true, mode: 'create', school: null })}
         >
-          <Plus className="w-3.5 h-3.5" />
-          Input Usulan Form A/A-1
+          <Plus className="w-3.5 h-3.5" /> Tambah Sekolah Form A-1
         </GnotaButton>
       </div>
 
-      {/* School Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-        {schools.map((s) => {
-          const count = students.filter((st) => st.schoolNpsn === s.npsn).length;
+      {/* Kartu Sekolah */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+        {schools.map((sch) => {
+          const count = students.filter((st) => st.schoolNpsn === sch.npsn).length;
+          const active = selectedNpsn === sch.npsn;
           return (
-            <div key={s.npsn} className="bg-white border border-[#e5e7eb] rounded-[8px] p-4 shadow-1 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#0059a4] tabular-nums">NPSN {s.npsn}</span>
-                <StatusBadge status="verified">{s.jenjang}</StatusBadge>
-              </div>
-              <div className="text-[14px] font-bold text-[#1e293b]">{s.nama}</div>
-              <div className="text-[11px] text-[#64748b]">
-                {s.kabupaten}, {s.provinsi}
-              </div>
-              <div className="pt-2 border-t border-[#e5e7eb] flex items-center justify-between text-[11px]">
-                <span className="font-semibold tabular-nums">{count} Anak Asuh</span>
-                <div className="flex items-center gap-1.5">
-                  {s.muslimOnlyEligible && <StatusBadge status="info">Layak Zakat</StatusBadge>}
-                  <button
-                    type="button"
-                    onClick={() => setModalState({ open: true, mode: 'edit', school: s })}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-[#e2e8f0] text-[#0059a4] font-semibold hover:bg-[#f0f7ff]"
-                  >
-                    <Edit3 className="w-3 h-3" /> Edit
-                  </button>
+            <div
+              key={sch.npsn}
+              onClick={() => setSelectedNpsn(active ? 'ALL' : sch.npsn)}
+              className={`bg-white border rounded-[8px] p-4 shadow-1 cursor-pointer transition-all ${
+                active
+                  ? 'border-[#0059a4] ring-2 ring-[#bfdbfe]'
+                  : sch.isBlacklisted
+                  ? 'border-[#fecaca] bg-[#fef2f2]/40'
+                  : 'border-[#e5e7eb] hover:border-[#0059a4]/50'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-bold text-[#0059a4]">{sch.jenjang} · NPSN {sch.npsn}</div>
+                  <div className="text-[13px] font-bold text-[#1e293b] mt-0.5">{sch.nama}</div>
                 </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setModalState({ open: true, mode: 'edit', school: sch });
+                  }}
+                  className="p-1 text-[#64748b] hover:text-[#0059a4]"
+                  title="Edit Sekolah"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="text-[11px] text-[#64748b] mt-1.5">
+                Kec. {sch.kecamatan}, {sch.kabupaten}, {sch.provinsi}
+              </div>
+              <div className="text-[10.5px] text-[#64748b]">Kepsek: {sch.kepalaSekolah} · Telp: {sch.telp || '—'}</div>
+              <div className="mt-3 flex items-center justify-between">
+                {sch.isBlacklisted ? (
+                  <StatusBadge status="danger">
+                    <AlertTriangle className="w-3 h-3" /> Diblokir E-2
+                  </StatusBadge>
+                ) : (
+                  <StatusBadge status="verified">
+                    <CheckCircle2 className="w-3 h-3" /> {sch.statusFormA}
+                  </StatusBadge>
+                )}
+                <span className="text-[11px] font-bold text-[#1e293b] tabular-nums">{count} Siswa</span>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Student Roster Table */}
+      {/* Tabel Roster Siswa */}
       <div className="bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
         <div className="px-4 py-3 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:w-72">
@@ -84,23 +113,28 @@ export default function SekolahRosterView() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama siswa, NISN, atau sekolah..."
+              placeholder="Cari nama siswa, NISN, nama ayah..."
               className="w-full pl-8 pr-3 py-1.5 text-[12px] border border-[#e2e8f0] rounded-[4px]"
             />
           </div>
-          <div className="flex items-center gap-1.5">
-            {['ALL', 'SD', 'SMP', 'SMA'].map((t) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: 'ALL', label: 'Semua Siswa' },
+              { id: 'FREE', label: 'Bebas / Siap Dibantu' },
+              { id: 'ALLOCATED', label: 'Sudah Dialokasi OTA' },
+              { id: 'GRADUATED', label: 'Lulus' },
+            ].map((t) => (
               <button
-                key={t}
+                key={t.id}
                 type="button"
-                onClick={() => setTierFilter(t)}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-colors duration-150 ${
-                  tierFilter === t
+                onClick={() => setStatusFilter(t.id)}
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border ${
+                  statusFilter === t.id
                     ? 'bg-[#0059a4] text-white border-[#0059a4]'
-                    : 'bg-white text-[#64748b] border-[#e2e8f0] hover:bg-[#f0f7ff]'
+                    : 'bg-white text-[#64748b] border-[#e2e8f0]'
                 }`}
               >
-                {t === 'ALL' ? 'Semua Jenjang' : t}
+                {t.label}
               </button>
             ))}
           </div>
@@ -108,51 +142,51 @@ export default function SekolahRosterView() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px]">
-            <thead className="bg-[#f8fafc] border-b border-[#e5e7eb] text-[#64748b]">
-              <tr>
-                <th className="py-2.5 px-4 font-semibold">NISN</th>
-                <th className="py-2.5 px-4 font-semibold">Nama Anak Asuh</th>
-                <th className="py-2.5 px-4 font-semibold">Sekolah (Jenjang)</th>
-                <th className="py-2.5 px-4 font-semibold">Kelas / Usia</th>
-                <th className="py-2.5 px-4 font-semibold">Kode Alokasi</th>
-                <th className="py-2.5 px-4 font-semibold">Status E-2</th>
+            <thead>
+              <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#64748b] text-[11px] font-bold">
+                <th className="py-2.5 px-4">Nama Anak Asuh</th>
+                <th className="py-2.5 px-4">Sekolah &amp; Wilayah</th>
+                <th className="py-2.5 px-4">Kelas &amp; Tahun Ajaran</th>
+                <th className="py-2.5 px-4">Orang Tua (Ayah / Ibu)</th>
+                <th className="py-2.5 px-4">Status Alokasi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e2e8f0]">
               {filteredStudents.map((st) => {
-                const school = schools.find((s) => s.npsn === st.schoolNpsn);
+                const sch = schoolMap[st.schoolNpsn];
                 return (
-                  <tr key={st.id} className="hover:bg-[#f0f7ff] transition-colors duration-150">
-                    <td className="py-2.5 px-4 tabular-nums font-medium">{st.nisn}</td>
-                    <td className="py-2.5 px-4 font-semibold text-[#1e293b]">
-                      {st.nama}{' '}
-                      {st.isAlm && <span className="text-[10px] text-[#64748b]">(Yatim/Almarhum)</span>}
+                  <tr key={st.id} className="hover:bg-[#f0f7ff]/40">
+                    <td className="py-2.5 px-4">
+                      <div className="font-bold text-[#1e293b]">{st.nama}</div>
+                      <div className="text-[10.5px] text-[#64748b] tabular-nums">
+                        NISN: {st.nisn} · {st.gender} · {st.usia} thn · {st.tglLahir || '—'}
+                      </div>
                     </td>
                     <td className="py-2.5 px-4">
-                      {school?.nama} <span className="text-[#64748b]">({school?.jenjang})</span>
+                      <div className="font-semibold text-[#1e293b] flex items-center gap-1">
+                        <Building2 className="w-3.5 h-3.5 text-[#0059a4]" />
+                        {sch?.nama || st.schoolNpsn}
+                      </div>
+                      <div className="text-[10.5px] text-[#64748b]">
+                        Kec. {sch?.kecamatan}, {sch?.kabupaten}
+                      </div>
                     </td>
                     <td className="py-2.5 px-4 tabular-nums">
-                      {st.kelas} · {st.usia} thn
+                      <div className="font-bold text-[#0059a4]">{st.kelas}</div>
+                      <div className="text-[10.5px] text-[#64748b]">{st.tahunAjaran} · {st.statusSiswa || 'Aktif'}</div>
                     </td>
-                    <td className="py-2.5 px-4 tabular-nums">
-                      {st.allocatedCode ? (
-                        <StatusBadge status="info">{st.allocatedCode}</StatusBadge>
+                    <td className="py-2.5 px-4 text-[11px] text-[#475569]">
+                      <div>Ayah: {st.namaAyah || '—'} ({st.isAlm ? 'Almarhum' : st.pekerjaanOrtu})</div>
+                      <div>Ibu: {st.namaIbu || '—'} ({st.pekerjaanIbu || 'IRT'})</div>
+                    </td>
+                    <td className="py-2.5 px-4">
+                      {st.statusSiswa === 'Lulus' ? (
+                        <StatusBadge status="neutral">Sudah Lulus</StatusBadge>
+                      ) : st.allocatedCode ? (
+                        <StatusBadge status="verified">OTA: {st.allocatedCode}</StatusBadge>
                       ) : (
-                        <StatusBadge status="neutral">Belum Dialokasi</StatusBadge>
+                        <StatusBadge status="info">Bebas (Siap Dibantu)</StatusBadge>
                       )}
-                    </td>
-                    <td className="py-2.5 px-4">
-                      <StatusBadge
-                        status={
-                          st.e2Status === 'Diterima'
-                            ? 'verified'
-                            : st.e2Status === 'Belum Diambil'
-                              ? 'error'
-                              : 'warning'
-                        }
-                      >
-                        {st.e2Status || 'Menunggu'}
-                      </StatusBadge>
                     </td>
                   </tr>
                 );

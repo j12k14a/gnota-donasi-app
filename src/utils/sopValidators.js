@@ -1,4 +1,4 @@
-import { formatRupiah, getTariffsForYear, calculateDonationSplit } from './gnotaMath';
+import { formatRupiah, getTariffsForYear, calculateDonationSplit, parseNormalizedGradeNumber } from './gnotaMath';
 
 export { formatRupiah, getTariffsForYear };
 
@@ -11,11 +11,15 @@ export function calculateFundSplit(grossAmount, tier = 'SD', bucket = 'RESTRICTE
  * 1. Block duplicate NISN/NIK within same Tahun Ajaran
  * 2. Block students receiving external scholarships (PIP/PKH)
  * 3. Lock parent occupation to "Almarhum" when Alm is checked
- * 4. Flag age-to-grade outliers (warning)
+ * 4. Flag age-to-grade outliers (warning) & school blacklist E-2 blocker
  */
-export function validateStudentRow(row, allRows, tier = 'SD', tahunAjaran = 'TA 2026/2027') {
+export function validateStudentRow(row, allRows, tier = 'SD', tahunAjaran = 'TA 2026/2027', schoolBlacklisted = false) {
   const errors = [];
   const warnings = [];
+
+  if (schoolBlacklisted) {
+    errors.push('Sekolah DIBLOKIR SOP: Form E-2 tahun sebelumnya belum/tidak dikembalikan.');
+  }
 
   const cleanNisn = String(row.nisn || '').trim();
   if (!cleanNisn) {
@@ -36,6 +40,10 @@ export function validateStudentRow(row, allRows, tier = 'SD', tahunAjaran = 'TA 
     errors.push('Diblokir SOP: Siswa penerima beasiswa eksternal (PIP/PKH).');
   }
 
+  if (row.statusSiswa === 'Lulus') {
+    warnings.push('Siswa berstatus Lulus — tidak dihitung sebagai penerima aktif.');
+  }
+
   const tariff = getTariffsForYear(tahunAjaran).tiers[tier];
   const age = Number(row.usia) || 0;
   if (tariff && age > 0 && (age < tariff.minAge || age > tariff.maxAge)) {
@@ -54,24 +62,25 @@ export function validateStudentRow(row, allRows, tier = 'SD', tahunAjaran = 'TA 
 /**
  * SOP Stage 1 Rule: Formulir A cover summary is 100% read-only auto-aggregated from Form A-1 rows.
  */
-export function aggregateFormASummary(rows, tier = 'SD', tahunAjaran = 'TA 2026/2027') {
+export function aggregateFormASummary(rows, tier = 'SD', tahunAjaran = 'TA 2026/2027', schoolBlacklisted = false) {
   const byGrade = {};
   let eligibleCount = 0;
   let blockedCount = 0;
   let warningCount = 0;
 
   rows.forEach((row) => {
-    const check = validateStudentRow(row, rows, tier, tahunAjaran);
-    const grade = row.kelas || 'Lainnya';
+    const check = validateStudentRow(row, rows, tier, tahunAjaran, schoolBlacklisted);
+    const gradeNum = parseNormalizedGradeNumber(row.kelas, tier);
+    const grade = row.statusSiswa === 'Lulus' ? `Lulus ${tier}` : `Kelas ${gradeNum}`;
     if (!byGrade[grade]) {
-      byGrade[grade] = { kelas: grade, L: 0, P: 0, total: 0, eligible: 0 };
+      byGrade[grade] = { kelas: grade, gradeOrder: row.statusSiswa === 'Lulus' ? 99 : gradeNum, L: 0, P: 0, total: 0, eligible: 0 };
     }
     if (row.gender === 'L') byGrade[grade].L += 1;
     else byGrade[grade].P += 1;
     byGrade[grade].total += 1;
 
-    if (check.status === 'ERROR') {
-      blockedCount += 1;
+    if (check.status === 'ERROR' || row.statusSiswa === 'Lulus') {
+      if (check.status === 'ERROR') blockedCount += 1;
     } else {
       eligibleCount += 1;
       byGrade[grade].eligible += 1;
@@ -85,7 +94,7 @@ export function aggregateFormASummary(rows, tier = 'SD', tahunAjaran = 'TA 2026/
   const grossTotal = eligibleCount * tariff.grossUnit;
 
   return {
-    byGrade: Object.values(byGrade).sort((a, b) => a.kelas.localeCompare(b.kelas)),
+    byGrade: Object.values(byGrade).sort((a, b) => a.gradeOrder - b.gradeOrder),
     totalSubmitted: rows.length,
     eligibleCount,
     blockedCount,
@@ -95,7 +104,3 @@ export function aggregateFormASummary(rows, tier = 'SD', tahunAjaran = 'TA 2026/
     grossTotal,
   };
 }
-
-/**
- * SOP Stage 2 Rule: 5-Bucket Fund Segregation delegated to gnotaMath.js
- */

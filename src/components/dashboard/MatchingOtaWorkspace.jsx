@@ -1,118 +1,213 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { getTariffsForYear, formatRupiah } from '../../utils/sopValidators';
-import { GnotaButton, StatusBadge } from '../ui/GnotaPrimitives';
+import { formatRupiah, getTierRates, parseNormalizedGradeNumber } from '../../utils/gnotaMath';
+import { printFormMkd } from '../../utils/documentExport';
+import { StatusBadge, GnotaButton } from '../ui/GnotaPrimitives';
 import MemoKetuaModal from '../modals/MemoKetuaModal';
-import { GitMerge, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
+import {
+  GitCompare,
+  ShieldAlert,
+  Lock,
+  Printer,
+  FileText,
+  CheckSquare,
+  CheckCircle2,
+  AlertTriangle,
+} from 'lucide-react';
 
 export default function MatchingOtaWorkspace() {
   const {
-    donations,
     donors,
+    donations,
     schools,
     students,
-    memos,
-    setMemos,
     tahunAjaran,
-    navigateTo,
+    commitStudentAllocation,
     showToast,
-    logAuditEvent,
   } = useApp();
 
-  const [selectedDonationId, setSelectedDonationId] = useState(donations[0]?.id || '');
-  const [selectedNpsn, setSelectedNpsn] = useState(schools[0]?.npsn || '');
-  const [allocCount, setAllocCount] = useState(10);
-  const [memoModalOpen, setMemoModalOpen] = useState(false);
+  const [selectedDonId, setSelectedDonId] = useState(donations[0]?.id || '');
+  const [selectedSchoolNpsn, setSelectedSchoolNpsn] = useState(schools[0]?.npsn || '');
+  const [checkedIds, setCheckedIds] = useState([]);
+  const [memoModal, setMemoModal] = useState({ open: false, presetMatch: null });
 
-  const selectedDonation = donations.find((d) => d.id === selectedDonationId) || donations[0];
-  const selectedSchool = schools.find((s) => s.npsn === selectedNpsn) || schools[0];
-  const schoolStudentCount = students.filter((st) => st.schoolNpsn === selectedSchool?.npsn).length;
+  const activeDonation = donations.find((d) => d.id === selectedDonId) || donations[0];
+  const activeDonor = donors.find((dn) => dn.canonicalId === activeDonation?.donorCanonicalId);
+  const activeSchool = schools.find((s) => s.npsn === selectedSchoolNpsn) || schools[0];
 
-  const tariff = getTariffsForYear(tahunAjaran).tiers[selectedSchool?.jenjang || 'SD'];
-  const isZakatViolation =
-    selectedDonation?.bucket === 'ZAKAT' && !selectedSchool?.muslimOnlyEligible;
+  // Hitung jumlah siswa sudah teralokasi ke kodeAlokasi aktif
+  const allocatedCountForCode = useMemo(
+    () =>
+      students.filter(
+        (st) => st.tahunAjaran === tahunAjaran && st.allocatedCode === activeDonation?.kodeAlokasi
+      ).length,
+    [students, tahunAjaran, activeDonation]
+  );
 
-  const netAidTotal = allocCount * tariff.netAid;
-  const opsFeeTotal = selectedDonation?.bucket === 'ZAKAT' ? 0 : allocCount * tariff.opsFee;
+  // Siswa di sekolah terpilih yang aktif & lolos aturan dasar
+  const schoolStudents = useMemo(
+    () =>
+      students.filter(
+        (st) => st.schoolNpsn === activeSchool?.npsn && st.tahunAjaran === tahunAjaran && st.statusSiswa !== 'Lulus'
+      ),
+    [students, activeSchool, tahunAjaran]
+  );
 
-  const handleCreateMemo = () => {
-    if (isZakatViolation) return;
-    const donor = donors.find((dn) => dn.canonicalId === selectedDonation.donorCanonicalId);
-    const nextNum = String(14 + memos.length).padStart(3, '0');
-    const newMemo = {
-      id: `MM-${nextNum}`,
-      memoNo: `MEMO/GNOTA/2026/${nextNum}`,
-      kodeAlokasi: selectedDonation.kodeAlokasi,
-      donorCategory: donor?.kategori || 'INDIVIDU',
-      donorNama: selectedDonation.donorNama,
-      schoolNpsn: selectedSchool.npsn,
-      schoolNama: selectedSchool.nama,
-      tier: selectedSchool.jenjang,
-      bucket: selectedDonation.bucket,
-      studentCount: Number(allocCount),
-      netAidAmount: netAidTotal,
-      opsFeeAmount: opsFeeTotal,
-      signatories: {
-        ketua: 'Dra. Ratna Kusumawardhani, M.Si.',
-        bendahara: 'Drs. Bambang Sutrisno, Ak., CA.',
-        sekretaris: 'Hendra Wijaya, S.Sos.',
-      },
-      signedPdfName: null,
-      status: 'Menunggu TTD & Scan',
-    };
+  // Sinkronkan default checked IDs dengan siswa yang sudah teralokasi ke kode OTA ini
+  useEffect(() => {
+    if (!activeDonation || !activeSchool) return;
+    const alreadyAllocated = schoolStudents
+      .filter((st) => st.allocatedCode === activeDonation.kodeAlokasi)
+      .map((st) => st.id);
+    setCheckedIds(alreadyAllocated);
+  }, [selectedDonId, selectedSchoolNpsn, schoolStudents.length]);
 
-    setMemos((prev) => [newMemo, ...prev]);
-    logAuditEvent('CREATE_MEMO_KETUA_MATCH', newMemo.memoNo, null, {
-      kodeAlokasi: newMemo.kodeAlokasi,
-      schoolNpsn: newMemo.schoolNpsn,
-      studentCount: newMemo.studentCount,
-      netAidAmount: newMemo.netAidAmount,
+  const isZakat = activeDonation?.bucket === 'ZAKAT';
+  const isFinanceVerified = activeDonation?.verifikasiKeuangan === 'Terverifikasi Keuangan';
+  const isSchoolBlocked = Boolean(activeSchool?.isBlacklisted);
+  const zakatMismatch = isZakat && activeSchool && !activeSchool.muslimOnlyEligible;
+
+  // Rekap per kelas (Kelas 1-6 SD atau 1-3 SMP/SMA) sesuai Lampiran Daftar Sekolah & OTA
+  const classBreakdown = useMemo(() => {
+    const map = {};
+    const targetIds = new Set(checkedIds);
+    schoolStudents.forEach((st) => {
+      if (!targetIds.has(st.id) && st.allocatedCode !== activeDonation?.kodeAlokasi) return;
+      const num = parseNormalizedGradeNumber(st.kelas, activeSchool?.jenjang || 'SD');
+      const key = `Kelas ${num}`;
+      map[key] = (map[key] || 0) + 1;
     });
-    showToast(`Draft ${newMemo.memoNo} dibuat. Lanjutkan otorisasi 3 pejabat & unggah scan PDF.`, 'success');
-    navigateTo('dashboard', 'memo-ketua');
+    return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [schoolStudents, checkedIds, activeDonation, activeSchool]);
+
+  const toggleStudent = (id) => {
+    setCheckedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const handleSelectEligibleFree = () => {
+    const freeIds = schoolStudents
+      .filter(
+        (st) =>
+          !st.hasPipPkh &&
+          (!st.allocatedCode || st.allocatedCode === activeDonation?.kodeAlokasi) &&
+          (!isZakat || st.agama === 'Islam')
+      )
+      .map((st) => st.id);
+    setCheckedIds(freeIds);
+  };
+
+  const handleSaveAllocation = () => {
+    if (!activeDonation || !activeSchool) return;
+    if (isSchoolBlocked) {
+      showToast('Sekolah diblokir E-2! Tidak dapat dialokasikan.', 'warning');
+      return;
+    }
+    if (checkedIds.length === 0) {
+      showToast('Pilih minimal 1 anak asuh terlebih dahulu.', 'warning');
+      return;
+    }
+    commitStudentAllocation({
+      kodeAlokasi: activeDonation.kodeAlokasi,
+      donorCanonicalId: activeDonation.donorCanonicalId,
+      schoolNpsn: activeSchool.npsn,
+      studentIds: checkedIds,
+    });
+  };
+
+  const selectedStudentsList = useMemo(() => {
+    const idSet = new Set(checkedIds);
+    return schoolStudents.filter((st) => idSet.has(st.id) || st.allocatedCode === activeDonation?.kodeAlokasi);
+  }, [schoolStudents, checkedIds, activeDonation]);
+
+  const handlePrintMkd = async () => {
+    if (!activeDonation || !activeSchool) return;
+    await printFormMkd({
+      memoOrAlloc: {
+        kodeAlokasi: activeDonation.kodeAlokasi,
+        donorNama: activeDonation.donorNama,
+        mkdNo: `MKD/${new Date().getFullYear()}/${activeDonation.kodeAlokasi}`,
+        studentCount: selectedStudentsList.length,
+      },
+      school: activeSchool,
+      donor: activeDonor,
+      students: selectedStudentsList,
+    });
+    showToast(`Membuka cetak Formulir MKD (${selectedStudentsList.length} anak asuh).`, 'info');
+  };
+
+  const handleOpenMemoAndFpd = () => {
+    if (!activeDonation || !activeSchool) return;
+    if (!isFinanceVerified) {
+      showToast('Verifikasi Tim Keuangan diperlukan sebelum pencairan FPD, Memo dibuat sebagai Draft/Menunggu.', 'info');
+    }
+    const tier = activeSchool.jenjang || activeDonation.tier || 'SD';
+    const rates = getTierRates(tier, tahunAjaran);
+    const count = selectedStudentsList.length || 1;
+    setMemoModal({
+      open: true,
+      presetMatch: {
+        kodeAlokasi: activeDonation.kodeAlokasi,
+        donorCategory: activeDonor?.kategori || 'INDIVIDU',
+        donorNama: activeDonation.donorNama,
+        schoolNpsn: activeSchool.npsn,
+        schoolNama: activeSchool.nama,
+        tier,
+        bucket: activeDonation.bucket,
+        studentCount: count,
+        studentIds: selectedStudentsList.map((s) => s.id),
+        netAidAmount: count * rates.netAid,
+        opsFeeAmount: isZakat ? 0 : count * rates.opsFee,
+      },
+    });
   };
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-[20px] font-bold text-[#1e293b]">
-          Stage 3 — Matching OTA ↔ Sekolah (`Daftar OTA Reservasi`)
-        </h1>
-        <p className="text-[12px] text-[#64748b]">
-          Workspace 3-panel untuk menghubungkan Kode Alokasi saldo OTA ke sekolah Form A-1 terverifikasi.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[20px] font-bold text-[#1e293b]">
+            Langkah 4 &amp; 5 — Alokasi Anak Asuh OTA ↔ Sekolah, Form MKD &amp; Pengajuan Memo/FPD
+          </h1>
+          <p className="text-[12px] text-[#64748b]">
+            Cocokkan saldo donasi OTA yang telah diverifikasi Keuangan ke siswa bebas di sekolah non-blokir, cetak Formulir MKD, lalu ajukan Memo &amp; FPD.
+          </p>
+        </div>
+        <div className="px-3 py-1.5 rounded-[6px] bg-[#fef2f2] border border-[#fecaca] text-[#991b1b] text-[11px] font-semibold flex items-center gap-1.5">
+          <Lock className="w-3.5 h-3.5 shrink-0" />
+          Data anak asuh &amp; donatur bersifat rahasia internal (tidak dipublikasikan ke luar)
+        </div>
       </div>
 
-      {/* 3-Pane Matching Board */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Pane 1: Available OTA Balances */}
-        <div className="lg:col-span-4 bg-white border border-[#e5e7eb] rounded-[8px] p-4 shadow-1 space-y-3">
-          <div className="text-[13px] font-bold text-[#1e293b] border-b border-[#e5e7eb] pb-2">
-            1. Saldo OTA Tersedia (`Kode Alokasi`)
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* KOLOM KIRI: KANTONG DONASI OTA */}
+        <div className="lg:col-span-4 bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
+          <div className="px-4 py-3 bg-[#f8fafc] border-b border-[#e5e7eb] font-bold text-[13px] text-[#1e293b]">
+            1. Pilih Kantong Donasi OTA ({donations.length})
           </div>
-          <div className="space-y-2">
-            {donations.map((d) => {
-              const active = d.id === selectedDonation?.id;
+          <div className="divide-y divide-[#e2e8f0] max-h-[540px] overflow-y-auto">
+            {donations.map((don) => {
+              const active = don.id === activeDonation?.id;
+              const verified = don.verifikasiKeuangan === 'Terverifikasi Keuangan';
               return (
                 <button
-                  key={d.id}
+                  key={don.id}
                   type="button"
-                  onClick={() => setSelectedDonationId(d.id)}
-                  className={`w-full text-left p-3 rounded-[8px] border transition-all duration-150 ${
-                    active
-                      ? 'bg-[#f0f7ff] border-[#0059a4] ring-1 ring-[#7cc3fd]'
-                      : 'bg-white border-[#e2e8f0] hover:border-[#7cc3fd]'
+                  onClick={() => setSelectedDonId(don.id)}
+                  className={`w-full p-3.5 text-left transition-colors ${
+                    active ? 'bg-[#eff6ff] border-l-4 border-[#0059a4]' : 'hover:bg-[#f8fafc]'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px] font-bold text-[#0059a4] tabular-nums">{d.kodeAlokasi}</span>
-                    <StatusBadge status={d.bucket === 'ZAKAT' ? 'verified' : 'info'}>
-                      {d.bucket === 'ZAKAT' ? 'Zakat (Muslim)' : d.tier}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-1.5 py-0.5 rounded bg-[#0059a4] text-white font-bold text-[10px] tabular-nums">
+                      {don.kodeAlokasi}
+                    </span>
+                    <StatusBadge status={verified ? 'verified' : 'warning'}>
+                      {verified ? 'Dana Sah Keuangan' : 'Belum Verif Keuangan'}
                     </StatusBadge>
                   </div>
-                  <div className="text-[12px] font-semibold text-[#1e293b] mt-1 truncate">{d.donorNama}</div>
+                  <div className="font-bold text-[12.5px] text-[#1e293b] mt-1.5">{don.donorNama}</div>
                   <div className="text-[11px] text-[#64748b] tabular-nums mt-0.5">
-                    Net Aid: {formatRupiah(d.netAid)} ({d.unitCount} unit)
+                    Jenjang {don.tier} · {don.unitCount} unit AA · {formatRupiah(don.netAid)}
                   </div>
                 </button>
               );
@@ -120,132 +215,183 @@ export default function MatchingOtaWorkspace() {
           </div>
         </div>
 
-        {/* Pane 2: Center Staging & SOP Guardrails */}
-        <div className="lg:col-span-4 bg-white border border-[#e5e7eb] rounded-[8px] p-4 shadow-1 flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="text-[13px] font-bold text-[#1e293b] border-b border-[#e5e7eb] pb-2 flex items-center gap-2">
-              <GitMerge className="w-4 h-4 text-[#0059a4]" />
-              <span>2. Kalkulator Staging Alokasi</span>
+        {/* KOLOM KANAN: SEKOLAH & PEMILIHAN SISWA + CETAK MKD */}
+        <div className="lg:col-span-8 space-y-4">
+          {/* Pemilihan Sekolah */}
+          <div className="bg-white border border-[#e5e7eb] rounded-[8px] p-4 shadow-1 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-bold text-[13px] text-[#1e293b]">
+                2. Pilih Sekolah Terverifikasi Form A-1 ({tahunAjaran})
+              </div>
+              {activeDonation && (
+                <div className="text-[11.5px] text-[#0059a4] font-semibold tabular-nums">
+                  Teralokasi Sistem: {allocatedCountForCode} / Kuota {activeDonation.unitCount} AA
+                </div>
+              )}
             </div>
 
-            <div className="p-3 rounded-[8px] bg-[#f8fafc] border border-[#e2e8f0] text-[12px] space-y-1.5">
-              <div>
-                <span className="text-[#64748b]">Sumber OTA:</span>{' '}
-                <strong className="text-[#0059a4]">{selectedDonation?.kodeAlokasi}</strong>
-              </div>
-              <div>
-                <span className="text-[#64748b]">Sekolah Tujuan:</span>{' '}
-                <strong>{selectedSchool?.nama}</strong> ({selectedSchool?.jenjang})
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {schools.map((sch) => {
+                const active = sch.npsn === activeSchool?.npsn;
+                const schFreeCount = students.filter(
+                  (st) => st.schoolNpsn === sch.npsn && st.tahunAjaran === tahunAjaran && !st.allocatedCode && !st.hasPipPkh && st.statusSiswa !== 'Lulus'
+                ).length;
+                return (
+                  <button
+                    key={sch.npsn}
+                    type="button"
+                    onClick={() => setSelectedSchoolNpsn(sch.npsn)}
+                    className={`p-3 rounded-[6px] border text-left transition-all ${
+                      active
+                        ? 'border-[#0059a4] bg-[#eff6ff]/70 ring-1 ring-[#0059a4]'
+                        : sch.isBlacklisted
+                        ? 'border-[#fecaca] bg-[#fef2f2]'
+                        : 'border-[#e2e8f0] hover:bg-[#f8fafc]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-bold text-[12.5px] text-[#1e293b]">{sch.nama}</span>
+                      {sch.isBlacklisted ? (
+                        <StatusBadge status="danger">BLOKIR E-2</StatusBadge>
+                      ) : (
+                        <StatusBadge status="info">{sch.jenjang}</StatusBadge>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-[#64748b] mt-0.5">
+                      Kec. {sch.kecamatan}, {sch.kabupaten} · {schFreeCount} siswa siap dibantu
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
-            <div>
-              <label htmlFor="alloc-count" className="block text-[12px] font-semibold text-[#1e293b] mb-1">
-                Jumlah Anak Asuh Dialokasikan
-              </label>
-              <input
-                id="alloc-count"
-                type="number"
-                min={1}
-                max={200}
-                value={allocCount}
-                onChange={(e) => setAllocCount(Math.max(1, Number(e.target.value)))}
-                className="w-full px-3 py-1.5 text-[12px] font-bold tabular-nums border border-[#e2e8f0] rounded-[4px]"
-              />
-            </div>
-
-            <div className="p-3 rounded-[8px] bg-[#f0f7ff] border border-[#b9dffe] text-[12px] space-y-1 tabular-nums">
-              <div className="flex justify-between">
-                <span>Net Aid ({allocCount} × {formatRupiah(tariff.netAid)}):</span>
-                <span className="font-bold text-[#15803d]">{formatRupiah(netAidTotal)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Biaya Ops ({selectedDonation?.bucket === 'ZAKAT' ? '0% Zakat' : '25rb/AA'}):</span>
-                <span className="font-bold">{formatRupiah(opsFeeTotal)}</span>
-              </div>
-              <div className="pt-1.5 border-t border-[#b9dffe] flex justify-between font-bold text-[#0059a4]">
-                <span>Total Otorisasi Memo:</span>
-                <span>{formatRupiah(netAidTotal + opsFeeTotal)}</span>
-              </div>
-            </div>
-
-            {isZakatViolation ? (
-              <div className="p-3 rounded-[8px] bg-[#fee2e2] border border-[#fecaca] text-[#b91c1c] text-[11px] font-semibold flex items-start gap-2" role="alert">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>
-                  Blokir SOP Zakat: Kantong Zakat hanya dapat dialokasikan ke sekolah dengan penerima Muslim terverifikasi.
-                </span>
-              </div>
-            ) : (
-              <div className="p-2.5 rounded-[8px] bg-[#dcfce7] text-[#15803d] text-[11px] font-semibold flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Memenuhi syarat alokasi {selectedDonation?.bucket}.</span>
+            {(isSchoolBlocked || zakatMismatch) && (
+              <div className="p-3 rounded-[6px] bg-[#fef2f2] border border-[#fecaca] text-[#991b1b] text-[12px] flex items-start gap-2">
+                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+                <div>
+                  {isSchoolBlocked
+                    ? `Sekolah ${activeSchool?.nama} diblokir karena Form E-2 tahun sebelumnya tidak dikembalikan.`
+                    : `Kantong ZAKAT hanya boleh disalurkan ke sekolah/penerima Muslim yang memenuhi syarat.`}
+                </div>
               </div>
             )}
           </div>
 
-          <GnotaButton
-            variant="primary"
-            size="md"
-            className="w-full"
-            disabled={isZakatViolation}
-            onClick={() => setMemoModalOpen(true)}
-          >
-            <span>Buat Draft Memo Ketua (Konfirmasi 2-Langkah)</span>
-            <ArrowRight className="w-4 h-4" />
-          </GnotaButton>
-        </div>
+          {/* Checklist Siswa + Cetak Form MKD + Buat Memo & FPD */}
+          {activeSchool && (
+            <div className="bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-2 bg-[#f8fafc]">
+                <div>
+                  <h3 className="text-[13px] font-bold text-[#1e293b]">
+                    3. Daftar Anak Asuh {activeSchool.nama} ({checkedIds.length} dipilih)
+                  </h3>
+                  <p className="text-[11px] text-[#64748b]">
+                    Centang siswa untuk dialokasikan ke <strong>{activeDonation?.kodeAlokasi}</strong> lalu cetak Form MKD sebagai dasar Memo &amp; FPD.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <GnotaButton size="xs" variant="secondary" onClick={handleSelectEligibleFree} disabled={isSchoolBlocked}>
+                    <CheckSquare className="w-3 h-3" /> Pilih Siswa Bebas
+                  </GnotaButton>
+                  <GnotaButton size="xs" variant="primary" onClick={handleSaveAllocation} disabled={isSchoolBlocked}>
+                    <CheckCircle2 className="w-3 h-3" /> Simpan Alokasi ({checkedIds.length})
+                  </GnotaButton>
+                </div>
+              </div>
 
-        {/* Pane 3: Verified Form A-1 Schools */}
-        <div className="lg:col-span-4 bg-white border border-[#e5e7eb] rounded-[8px] p-4 shadow-1 space-y-3">
-          <div className="text-[13px] font-bold text-[#1e293b] border-b border-[#e5e7eb] pb-2">
-            3. Sekolah Terverifikasi (`Form A-1`)
-          </div>
-          <div className="space-y-2">
-            {schools.map((s) => {
-              const active = s.npsn === selectedSchool?.npsn;
-              const cnt = students.filter((st) => st.schoolNpsn === s.npsn).length;
-              return (
-                <button
-                  key={s.npsn}
-                  type="button"
-                  onClick={() => setSelectedNpsn(s.npsn)}
-                  className={`w-full text-left p-3 rounded-[8px] border transition-all duration-150 ${
-                    active
-                      ? 'bg-[#f0f7ff] border-[#0059a4] ring-1 ring-[#7cc3fd]'
-                      : 'bg-white border-[#e2e8f0] hover:border-[#7cc3fd]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-[#64748b] tabular-nums">NPSN {s.npsn}</span>
-                    <div className="flex items-center gap-1">
-                      <StatusBadge status="neutral">{s.jenjang}</StatusBadge>
-                      {s.muslimOnlyEligible && <StatusBadge status="verified">Muslim</StatusBadge>}
-                    </div>
-                  </div>
-                  <div className="text-[12px] font-bold text-[#1e293b] mt-1">{s.nama}</div>
-                  <div className="text-[11px] text-[#64748b] mt-0.5 tabular-nums">
-                    {s.kabupaten} · {cnt} Siswa Form A-1
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-          <div className="text-[11px] text-[#64748b] pt-1">
-            Sekolah terpilih memiliki {schoolStudentCount} baris siswa terdaftar di TA {tahunAjaran}.
-          </div>
+              <div className="overflow-x-auto max-h-64">
+                <table className="w-full text-left border-collapse text-[11.5px]">
+                  <thead>
+                    <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#64748b] text-[10.5px] font-bold">
+                      <th className="py-2 px-3 w-8">Pilih</th>
+                      <th className="py-2 px-3">Nama Anak &amp; NISN</th>
+                      <th className="py-2 px-3">Kelas &amp; Umur</th>
+                      <th className="py-2 px-3">Ayah / Ibu</th>
+                      <th className="py-2 px-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e2e8f0]">
+                    {schoolStudents.map((st) => {
+                      const blockedRow = st.hasPipPkh || isSchoolBlocked || (isZakat && st.agama !== 'Islam');
+                      const isChecked = checkedIds.includes(st.id);
+                      return (
+                        <tr key={st.id} className={blockedRow ? 'bg-red-50/40 opacity-75' : 'hover:bg-[#f0f7ff]/40'}>
+                          <td className="py-2 px-3">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              disabled={blockedRow}
+                              onChange={() => toggleStudent(st.id)}
+                            />
+                          </td>
+                          <td className="py-2 px-3">
+                            <div className="font-bold text-[#1e293b]">{st.nama}</div>
+                            <div className="text-[10px] text-[#64748b] tabular-nums">{st.nisn} · {st.gender} · {st.agama}</div>
+                          </td>
+                          <td className="py-2 px-3 tabular-nums">{st.kelas} · {st.usia} thn</td>
+                          <td className="py-2 px-3 text-[11px] text-[#475569]">
+                            {st.namaAyah || '—'} / {st.namaIbu || '—'}
+                          </td>
+                          <td className="py-2 px-3">
+                            {st.hasPipPkh ? (
+                              <StatusBadge status="danger">PIP/PKH</StatusBadge>
+                            ) : st.allocatedCode ? (
+                              <StatusBadge status="verified">{st.allocatedCode}</StatusBadge>
+                            ) : (
+                              <StatusBadge status="neutral">Bebas</StatusBadge>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Footer: Rekap Kelas + Tombol Cetak Form MKD + Buat Memo & FPD */}
+              <div className="px-4 py-3 bg-[#f8fafc] border-t border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="font-bold text-[#475569]">Rekap Kelas Dialokasikan:</span>
+                  {classBreakdown.length === 0 ? (
+                    <span className="text-[#64748b]">Belum ada pilihan</span>
+                  ) : (
+                    classBreakdown.map(([cls, cnt]) => (
+                      <span key={cls} className="px-2 py-0.5 rounded bg-white border border-[#cbd5e1] font-bold tabular-nums">
+                        {cls}: {cnt} AA
+                      </span>
+                    ))
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <GnotaButton
+                    size="sm"
+                    variant="secondary"
+                    onClick={handlePrintMkd}
+                    disabled={selectedStudentsList.length === 0 || isSchoolBlocked}
+                  >
+                    <Printer className="w-3.5 h-3.5" /> Cetak Form MKD
+                  </GnotaButton>
+                  <GnotaButton
+                    size="sm"
+                    variant="primary"
+                    onClick={handleOpenMemoAndFpd}
+                    disabled={selectedStudentsList.length === 0 || isSchoolBlocked || zakatMismatch}
+                  >
+                    <FileText className="w-3.5 h-3.5" /> Buat Memo &amp; FPD Keuangan
+                  </GnotaButton>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       <MemoKetuaModal
-        isOpen={memoModalOpen}
+        isOpen={memoModal.open}
         mode="create"
-        presetMatch={{
-          kodeAlokasi: selectedDonation?.kodeAlokasi,
-          schoolNpsn: selectedSchool?.npsn,
-          studentCount: allocCount,
-        }}
-        onClose={() => setMemoModalOpen(false)}
+        presetMatch={memoModal.presetMatch}
+        onClose={() => setMemoModal({ open: false, presetMatch: null })}
       />
     </div>
   );

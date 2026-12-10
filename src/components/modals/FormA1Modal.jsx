@@ -1,162 +1,161 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { validateStudentRow, aggregateFormASummary } from '../../utils/sopValidators';
-import { formatRupiah, getTierRates } from '../../utils/gnotaMath';
+import {
+  MASTER_PROVINCES,
+  getRegenciesByProvince,
+  getDistrictsByRegency,
+  resolveWilayahNames,
+  findWilayahIdsByNames,
+} from '../../data/masterWilayah';
+import { aggregateFormASummary, validateStudentRow, formatRupiah } from '../../utils/sopValidators';
 import GnotaFormModal, { NestedRowModal } from '../ui/GnotaFormModal';
 import { ModifiedTag, computeFieldDiffs } from '../ui/FieldDiffHelper';
 import { GnotaButton, GnotaInput, StatusBadge } from '../ui/GnotaPrimitives';
-import { Plus, Edit3, Trash2, AlertCircle, Lock } from 'lucide-react';
+import { Plus, Edit3, Trash2, AlertTriangle } from 'lucide-react';
 
-const NPSN_DIRECTORY = {
-  '20300412': { nama: 'SDN 02 Karanganyar', jenjang: 'SD', kabupaten: 'Kab. Cilacap', provinsi: 'Jawa Tengah' },
-  '20518823': { nama: 'SMPN 3 Turen', jenjang: 'SMP', kabupaten: 'Kab. Malang', provinsi: 'Jawa Timur' },
-  '50304918': { nama: 'SMAN 1 Soe (Daerah 3T)', jenjang: 'SMA', kabupaten: 'Kab. Timor Tengah Selatan', provinsi: 'Nusa Tenggara Timur' },
-  '60710294': { nama: 'MI Al-Huda Cianjur', jenjang: 'SD', kabupaten: 'Kab. Cianjur', provinsi: 'Jawa Barat' },
-};
+const getClassOptions = (tier) =>
+  tier === 'SD' ? ['Kelas 1', 'Kelas 2', 'Kelas 3', 'Kelas 4', 'Kelas 5', 'Kelas 6'] : ['Kelas 1', 'Kelas 2', 'Kelas 3'];
 
 export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = null, onClose }) {
-  const { students, memos, tahunAjaran, tahap, commitFormA1 } = useApp();
+  const { students, tahunAjaran, tahap, commitFormA1 } = useApp();
 
-  const isLockedByMemo = useMemo(() => {
-    if (mode !== 'edit' || !initialSchool) return false;
-    return memos.some(
-      (m) => m.schoolNpsn === initialSchool.npsn && (m.status === 'Siap Cair' || m.status === 'Terealisasi')
-    );
-  }, [mode, initialSchool, memos]);
-
-  const buildInitialState = () => {
+  const buildInitial = () => {
     if (mode === 'edit' && initialSchool) {
-      const roster = students.filter(
-        (st) => st.schoolNpsn === initialSchool.npsn && st.tahunAjaran === initialSchool.tahunAjaran
-      );
+      const ids =
+        initialSchool.provinceId && initialSchool.regencyId
+          ? {
+              provinceId: initialSchool.provinceId,
+              regencyId: initialSchool.regencyId,
+              districtId: initialSchool.districtId || getDistrictsByRegency(initialSchool.regencyId)[0]?.id || '',
+            }
+          : findWilayahIdsByNames(initialSchool);
+
+      const schoolStudents = students
+        .filter((st) => st.schoolNpsn === initialSchool.npsn && st.tahunAjaran === (initialSchool.tahunAjaran || tahunAjaran))
+        .map((st) => ({ ...st }));
+
       return {
         npsn: initialSchool.npsn,
         nama: initialSchool.nama,
         jenjang: initialSchool.jenjang,
-        kabupaten: initialSchool.kabupaten,
-        provinsi: initialSchool.provinsi,
+        ...ids,
+        alamat: initialSchool.alamat || '',
+        kodePos: initialSchool.kodePos || '',
+        telp: initialSchool.telp || '',
         kepalaSekolah: initialSchool.kepalaSekolah,
-        komiteSekolah: 'H. Sutarto',
-        lurahDesa: 'Kepala Desa Karanganyar',
         rekening: initialSchool.rekening,
-        pdfScan: 'FORM_A_A1_SIGNED_KEPSEK_LURAH.pdf',
-        roster: roster.map((r) => ({ ...r })),
+        muslimOnlyEligible: Boolean(initialSchool.muslimOnlyEligible),
+        statusFormA: initialSchool.statusFormA || 'Terverifikasi',
+        isBlacklisted: Boolean(initialSchool.isBlacklisted),
+        blacklistReason: initialSchool.blacklistReason || null,
+        submittedAt: initialSchool.submittedAt || new Date().toISOString().split('T')[0],
+        studentRows: schoolStudents,
       };
     }
+
+    const defProv = MASTER_PROVINCES[6].id; // Jawa Tengah
+    const defReg = getRegenciesByProvince(defProv)[0]?.id || '3301';
+    const defDist = getDistrictsByRegency(defReg)[0]?.id || '330101';
     return {
       npsn: '',
       nama: '',
       jenjang: 'SD',
-      kabupaten: '',
-      provinsi: '',
+      provinceId: defProv,
+      regencyId: defReg,
+      districtId: defDist,
+      alamat: '',
+      kodePos: '',
+      telp: '',
       kepalaSekolah: '',
-      komiteSekolah: '',
-      lurahDesa: '',
       rekening: '',
-      pdfScan: 'FORM_A_A1_BARU.pdf',
-      roster: [
-        {
-          id: `AA-NEW-${Date.now().toString().slice(-4)}`,
-          schoolNpsn: '',
-          tahunAjaran,
-          nisn: '',
-          nama: '',
-          gender: 'L',
-          kelas: 'Kelas 4',
-          usia: 10,
-          agama: 'Islam',
-          pekerjaanOrtu: 'Buruh Harian',
-          isAlm: false,
-          hasPipPkh: false,
-          allocatedCode: null,
-          e2Status: 'Menunggu',
-        },
-      ],
+      muslimOnlyEligible: false,
+      statusFormA: 'Terverifikasi',
+      isBlacklisted: false,
+      blacklistReason: null,
+      submittedAt: new Date().toISOString().split('T')[0],
+      studentRows: [],
     };
   };
 
-  const [initialSnap, setInitialSnap] = useState(buildInitialState);
-  const [form, setForm] = useState(buildInitialState);
-  const [editingRow, setEditingRow] = useState(null);
+  const [initialSnap, setInitialSnap] = useState(buildInitial);
+  const [form, setForm] = useState(buildInitial);
+  const [editingStudent, setEditingStudent] = useState(null);
 
   useEffect(() => {
     if (isOpen) {
-      const snap = buildInitialState();
+      const snap = buildInitial();
       setInitialSnap(snap);
       setForm(snap);
-      setEditingRow(null);
+      setEditingStudent(null);
     }
   }, [isOpen, mode, initialSchool]);
 
-  const handleNpsnChange = (val) => {
-    const match = NPSN_DIRECTORY[val.trim()];
-    setForm((prev) => ({
-      ...prev,
-      npsn: val,
-      ...(match ? match : {}),
-    }));
-  };
-
-  const rates = getTierRates(form.jenjang, tahunAjaran);
-  const allOtherStudents = useMemo(
-    () => students.filter((s) => !(s.schoolNpsn === form.npsn && s.tahunAjaran === tahunAjaran)),
-    [students, form.npsn, tahunAjaran]
-  );
+  const regencies = getRegenciesByProvince(form.provinceId);
+  const districts = getDistrictsByRegency(form.regencyId);
+  const wilayahNames = resolveWilayahNames(form);
 
   const summary = useMemo(
-    () => aggregateFormASummary(form.roster, form.jenjang, tahunAjaran),
-    [form.roster, form.jenjang, tahunAjaran]
+    () => aggregateFormASummary(form.studentRows, form.jenjang, tahunAjaran, form.isBlacklisted),
+    [form.studentRows, form.jenjang, tahunAjaran, form.isBlacklisted]
   );
 
   const isDirty = JSON.stringify(initialSnap) !== JSON.stringify(form);
-  const canProceed =
-    Boolean(form.npsn.trim() && form.nama.trim() && form.rekening.trim()) &&
-    form.roster.length > 0 &&
-    summary.blockedCount === 0 &&
-    summary.eligibleCount > 0;
+  const canProceed = Boolean(form.npsn.trim() && form.nama.trim() && form.provinceId && form.regencyId && !form.isBlacklisted);
 
   const diffRows = useMemo(
     () =>
       computeFieldDiffs(initialSnap, form, [
         { key: 'nama', label: 'Nama Sekolah' },
-        { key: 'jenjang', label: 'Jenjang Pendidikan' },
-        { key: 'rekening', label: 'Rekening Sekolah' },
+        { key: 'jenjang', label: 'Jenjang' },
+        { key: 'alamat', label: 'Alamat Sekolah' },
+        { key: 'telp', label: 'Telp Sekolah' },
         { key: 'kepalaSekolah', label: 'Kepala Sekolah' },
-        { key: 'komiteSekolah', label: 'Ketua Komite' },
-        { key: 'lurahDesa', label: 'Lurah / Kepala Desa' },
-        { key: 'pdfScan', label: 'Scan PDF Form A/A-1' },
-        { key: 'roster', label: 'Daftar Anak Asuh (Form A-1)', type: 'array', unitAmount: rates.grossUnit, itemNoun: 'siswa' },
+        { key: 'rekening', label: 'Rekening Sekolah' },
+        { key: 'studentRows', label: 'Daftar Anak Asuh Form A-1', itemNoun: 'siswa' },
       ]),
-    [initialSnap, form, rates.grossUnit]
+    [initialSnap, form]
   );
 
   const handleSave = () => {
-    const normalizedRoster = form.roster.map((r) => ({
-      ...r,
-      schoolNpsn: form.npsn,
-      tahunAjaran,
-    }));
+    const names = resolveWilayahNames(form);
     const schoolRecord = {
-      npsn: form.npsn,
-      nama: form.nama,
+      npsn: form.npsn.trim(),
+      nama: form.nama.trim(),
       jenjang: form.jenjang,
-      kabupaten: form.kabupaten || 'Kab. Cilacap',
-      provinsi: form.provinsi || 'Jawa Tengah',
-      kepalaSekolah: form.kepalaSekolah,
-      rekening: form.rekening,
+      provinceId: form.provinceId,
+      provinsi: names.provinsi,
+      regencyId: form.regencyId,
+      kabupaten: names.kabupaten,
+      districtId: form.districtId,
+      kecamatan: names.kecamatan,
+      alamat: form.alamat.trim() || '—',
+      kodePos: form.kodePos.trim() || '—',
+      telp: form.telp.trim() || '—',
+      kepalaSekolah: form.kepalaSekolah.trim() || 'Kepala Sekolah',
+      rekening: form.rekening.trim() || 'Belum diisi',
       tahunAjaran,
       tahap,
-      statusFormA: 'Terverifikasi',
-      muslimOnlyEligible: initialSchool?.muslimOnlyEligible ?? true,
-      submittedAt: '2026-08-12',
+      statusFormA: form.isBlacklisted ? 'Diblokir E-2' : form.statusFormA,
+      muslimOnlyEligible: form.muslimOnlyEligible,
+      isBlacklisted: form.isBlacklisted,
+      blacklistReason: form.blacklistReason,
+      submittedAt: form.submittedAt,
     };
+
+    const normalizedStudents = form.studentRows.map((st) => ({
+      ...st,
+      schoolNpsn: schoolRecord.npsn,
+      tahunAjaran,
+      statusSiswa: st.statusSiswa || 'Aktif',
+    }));
+
     commitFormA1({
       mode,
       schoolRecord,
-      studentRows: normalizedRoster,
+      studentRows: normalizedStudents,
       diffSummary: {
-        before: mode === 'edit' ? { studentCount: initialSnap.roster.length } : null,
-        after: { studentCount: normalizedRoster.length, netAidTotal: summary.netAidTotal },
+        before: mode === 'edit' ? { nama: initialSnap.nama, students: initialSnap.studentRows.length } : null,
+        after: { nama: schoolRecord.nama, students: normalizedStudents.length, wilayah: `${names.kecamatan}, ${names.kabupaten}` },
       },
     });
     onClose();
@@ -167,197 +166,260 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
       <GnotaFormModal
         isOpen={isOpen}
         mode={mode}
-        title={mode === 'edit' ? `Edit Formulir A & A-1 — ${form.nama || form.npsn}` : 'Input Usulan Baru Formulir A & A-1'}
-        subtitle={`Tarif terkunci ${tahunAjaran}: ${form.jenjang} = ${formatRupiah(rates.netAid)} Net + ${formatRupiah(rates.opsFee)} Ops (${formatRupiah(rates.grossUnit)}/AA)`}
+        title={mode === 'edit' ? `Edit Sekolah & Form A-1 — ${form.nama}` : 'Langkah 3 — Input Sekolah & Calon Anak Asuh (Form A / A-1)'}
+        subtitle="Tim Pusat Data memilih Wilayah dari Master Wilayah tetap dan menginput biodata siswa Form A-1 (Tanggal Lahir, Nama Ayah/Ibu, Pekerjaan, Kelas)."
         isDirty={isDirty}
-        isPaused={Boolean(editingRow)}
+        isPaused={Boolean(editingStudent)}
         canProceedToStep2={canProceed}
         onClose={onClose}
         onConfirmSave={handleSave}
         diffRows={diffRows}
-        validationBanner={
-          isLockedByMemo ? (
-            <div className="p-3 rounded-[8px] bg-[#fef3c7] border border-[#fde68a] text-[#b45309] font-semibold flex items-center gap-2">
-              <Lock className="w-4 h-4 shrink-0" />
-              <span>
-                Terkunci Finansial SOP: Sekolah ini sudah terhubung dengan Memo Ketua yang disahkan/dicairkan. Jenjang &amp; kuota finansial dikunci; perbaikan ejaan nama/alamat &amp; PDF tetap diizinkan.
-              </span>
-            </div>
-          ) : summary.blockedCount > 0 ? (
-            <div className="p-3 rounded-[8px] bg-[#fee2e2] border border-[#fecaca] text-[#b91c1c] font-semibold flex items-center gap-2" role="alert">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>Terdapat {summary.blockedCount} baris siswa yang diblokir SOP (duplikat NISN atau penerima PIP/PKH).</span>
-            </div>
-          ) : null
-        }
         impactSummary={
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
             <div>
-              <div className="text-[#64748b]">Anak Asuh Layak</div>
-              <div className="text-[14px] font-bold text-[#15803d]">{summary.eligibleCount} Anak</div>
+              <div className="text-[#64748b]">Sekolah &amp; Master Wilayah</div>
+              <div className="font-bold text-[#1e293b]">{form.nama} ({form.npsn})</div>
+              <div className="text-[11px] text-[#0059a4]">
+                Kec. {wilayahNames.kecamatan}, {wilayahNames.kabupaten}, {wilayahNames.provinsi}
+              </div>
             </div>
             <div>
-              <div className="text-[#64748b]">Kantong 1: Net Aid</div>
-              <div className="text-[14px] font-bold text-[#1e293b]">{formatRupiah(summary.netAidTotal)}</div>
+              <div className="text-[#64748b]">Agregasi Otomatis Form A</div>
+              <div className="font-bold text-[#15803d] tabular-nums">
+                {summary.eligibleCount} Lolos SOP / {summary.totalSubmitted} Diusulkan
+              </div>
             </div>
             <div>
-              <div className="text-[#64748b]">Kantong 2: Operasional</div>
-              <div className="text-[14px] font-bold text-[#1e293b]">{formatRupiah(summary.opsFeeTotal)}</div>
-            </div>
-            <div>
-              <div className="text-[#64748b]">Total Bruto Form A</div>
-              <div className="text-[14px] font-bold text-[#0059a4]">{formatRupiah(summary.grossTotal)}</div>
+              <div className="text-[#64748b]">Kebutuhan Dana Form A</div>
+              <div className="font-bold text-[#0059a4] tabular-nums">{formatRupiah(summary.grossTotal)}</div>
             </div>
           </div>
         }
       >
+        {form.isBlacklisted && (
+          <div className="p-3 bg-[#fef2f2] border border-[#fecaca] rounded-[6px] text-[#991b1b] text-[12px] flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold">Sekolah Diblokir SOP (Form E-2 Tidak Kembali)</div>
+              <div>{form.blacklistReason || 'Sekolah ini ditandai tidak mengembalikan Form E-2 tahun lalu dan tidak dapat diusulkan.'}</div>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <GnotaInput
-            label={<span>NPSN Sekolah (Auto-Fill) <ModifiedTag visible={form.npsn !== initialSnap.npsn} /></span>}
+            label="NPSN Sekolah"
             value={form.npsn}
             disabled={mode === 'edit'}
-            onChange={(e) => handleNpsnChange(e.target.value)}
-            placeholder="Contoh: 20300412"
+            onChange={(e) => setForm({ ...form, npsn: e.target.value })}
+            placeholder="2030xxxx"
             tabular
           />
           <GnotaInput
             label={<span>Nama Sekolah <ModifiedTag visible={form.nama !== initialSnap.nama} /></span>}
             value={form.nama}
             onChange={(e) => setForm({ ...form, nama: e.target.value })}
-            placeholder="SDN / SMPN / SMAN..."
+            placeholder="SDN / SMPN / SMAN ..."
           />
           <div>
-            <label className="block text-[12px] font-semibold text-[#1e293b] mb-1">
-              Jenjang (Terkunci Tarif) <ModifiedTag visible={form.jenjang !== initialSnap.jenjang} />
-            </label>
+            <label className="block font-semibold text-[#1e293b] mb-1">Jenjang Pendidikan</label>
             <select
               value={form.jenjang}
-              disabled={isLockedByMemo}
               onChange={(e) => setForm({ ...form, jenjang: e.target.value })}
-              className={`w-full px-2.5 py-1.5 text-[12px] border rounded-[4px] ${
-                isLockedByMemo ? 'bg-[#f1f5f9] text-[#94a3b8] cursor-not-allowed' : 'bg-white border-[#e2e8f0]'
-              }`}
+              className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
             >
-              <option value="SD">SD / Sederajat (225k + 25k)</option>
-              <option value="SMP">SMP / Sederajat (275k + 25k)</option>
-              <option value="SMA">SMA / SMK (425k + 25k)</option>
+              <option value="SD">SD / MI (Kelas 1–6)</option>
+              <option value="SMP">SMP / MTs (Kelas 1–3)</option>
+              <option value="SMA">SMA / SMK / MA (Kelas 1–3)</option>
             </select>
+          </div>
+        </div>
+
+        {/* MASTER WILAYAH FIXED DROPDOWN */}
+        <div className="p-3 bg-[#f0f7ff] border border-[#bfdbfe] rounded-[6px] space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11.5px] font-bold text-[#0059a4]">
+              Lokasi Administratif (Wajib Pilih dari Tabel Master Wilayah Tetap)
+            </span>
+            {wilayahNames.is3T && <StatusBadge status="warning">Wilayah Prioritas 3T</StatusBadge>}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-[#1e293b] mb-1">Provinsi (Dati I)</label>
+              <select
+                value={form.provinceId}
+                onChange={(e) => {
+                  const nextProv = e.target.value;
+                  const nextRegs = getRegenciesByProvince(nextProv);
+                  const firstReg = nextRegs[0]?.id || '';
+                  const firstDist = getDistrictsByRegency(firstReg)[0]?.id || '';
+                  setForm({ ...form, provinceId: nextProv, regencyId: firstReg, districtId: firstDist });
+                }}
+                className="w-full px-2 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white text-[12px]"
+              >
+                {MASTER_PROVINCES.map((p) => (
+                  <option key={p.id} value={p.id}>{p.nama}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[#1e293b] mb-1">Kabupaten / Kota (Dati II)</label>
+              <select
+                value={form.regencyId}
+                onChange={(e) => {
+                  const nextReg = e.target.value;
+                  const firstDist = getDistrictsByRegency(nextReg)[0]?.id || '';
+                  setForm({ ...form, regencyId: nextReg, districtId: firstDist });
+                }}
+                className="w-full px-2 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white text-[12px]"
+              >
+                {regencies.map((r) => (
+                  <option key={r.id} value={r.id}>{r.nama}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[#1e293b] mb-1">Kecamatan</label>
+              <select
+                value={form.districtId}
+                onChange={(e) => setForm({ ...form, districtId: e.target.value })}
+                className="w-full px-2 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white text-[12px]"
+              >
+                {districts.map((d) => (
+                  <option key={d.id} value={d.id}>{d.nama}</option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <GnotaInput
-            label={<span>Rekening Sekolah <ModifiedTag visible={form.rekening !== initialSnap.rekening} /></span>}
-            value={form.rekening}
-            disabled={isLockedByMemo}
-            onChange={(e) => setForm({ ...form, rekening: e.target.value })}
+            label="Alamat Lengkap Sekolah"
+            value={form.alamat}
+            onChange={(e) => setForm({ ...form, alamat: e.target.value })}
+            placeholder="Jl. Pendidikan..."
+          />
+          <GnotaInput
+            label="Nomor Telepon / HP Sekolah"
+            value={form.telp}
+            onChange={(e) => setForm({ ...form, telp: e.target.value })}
+            placeholder="0812-xxxx-xxxx"
             tabular
           />
           <GnotaInput
-            label={<span>Kepala Sekolah <ModifiedTag visible={form.kepalaSekolah !== initialSnap.kepalaSekolah} /></span>}
+            label="Kode Pos"
+            value={form.kodePos}
+            onChange={(e) => setForm({ ...form, kodePos: e.target.value })}
+            placeholder="53255"
+            tabular
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <GnotaInput
+            label="Nama Kepala Sekolah"
             value={form.kepalaSekolah}
             onChange={(e) => setForm({ ...form, kepalaSekolah: e.target.value })}
           />
           <GnotaInput
-            label={<span>Scan PDF Form A/A-1 <ModifiedTag visible={form.pdfScan !== initialSnap.pdfScan} /></span>}
-            value={form.pdfScan}
-            onChange={(e) => setForm({ ...form, pdfScan: e.target.value })}
+            label="No. Rekening Resmi Sekolah"
+            value={form.rekening}
+            onChange={(e) => setForm({ ...form, rekening: e.target.value })}
+            tabular
           />
+          <label className="flex items-center gap-2 text-[11.5px] font-semibold text-[#1e293b] pb-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.muslimOnlyEligible}
+              onChange={(e) => setForm({ ...form, muslimOnlyEligible: e.target.checked })}
+            />
+            Layak Penyaluran Zakat (Muslim)
+          </label>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <GnotaInput
-            label={<span>Ketua Komite Sekolah <ModifiedTag visible={form.komiteSekolah !== initialSnap.komiteSekolah} /></span>}
-            value={form.komiteSekolah}
-            onChange={(e) => setForm({ ...form, komiteSekolah: e.target.value })}
-          />
-          <GnotaInput
-            label={<span>Lurah / Kepala Desa <ModifiedTag visible={form.lurahDesa !== initialSnap.lurahDesa} /></span>}
-            value={form.lurahDesa}
-            onChange={(e) => setForm({ ...form, lurahDesa: e.target.value })}
-          />
-        </div>
-
-        {/* Inline Student Roster */}
-        <div className="border border-[#e5e7eb] rounded-[8px] overflow-hidden">
-          <div className="px-3 py-2 bg-[#f8fafc] border-b border-[#e5e7eb] flex items-center justify-between">
-            <span className="font-bold text-[#1e293b]">
-              Roster Siswa Form A-1 ({form.roster.length} Baris)
+        {/* Daftar Siswa Form A-1 */}
+        <div className="border border-[#e5e7eb] rounded-[6px] overflow-hidden">
+          <div className="px-3 py-2 bg-[#f8fafc] border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold text-[#1e293b] text-[12px]">
+              Daftar Siswa Form A-1 ({form.studentRows.length} siswa · {summary.eligibleCount} lolos SOP)
             </span>
             <GnotaButton
               size="xs"
               variant="secondary"
-              disabled={isLockedByMemo}
               onClick={() =>
-                setEditingRow({
+                setEditingStudent({
                   isNew: true,
-                  id: `AA-${Date.now().toString().slice(-5)}`,
+                  id: `AA-${Date.now().toString().slice(-4)}`,
                   schoolNpsn: form.npsn,
                   tahunAjaran,
                   nisn: '',
                   nama: '',
                   gender: 'L',
-                  kelas: form.jenjang === 'SD' ? 'Kelas 4' : form.jenjang === 'SMP' ? 'Kelas 7' : 'Kelas 10',
-                  usia: form.jenjang === 'SD' ? 10 : form.jenjang === 'SMP' ? 13 : 16,
+                  kelas: 'Kelas 1',
+                  usia: form.jenjang === 'SD' ? 7 : form.jenjang === 'SMP' ? 13 : 16,
+                  tglLahir: '2019-05-10',
                   agama: 'Islam',
-                  pekerjaanOrtu: '',
+                  namaAyah: '',
+                  pekerjaanOrtu: 'Buruh',
+                  namaIbu: '',
+                  pekerjaanIbu: 'IRT',
                   isAlm: false,
                   hasPipPkh: false,
                   allocatedCode: null,
+                  statusSiswa: 'Aktif',
                   e2Status: 'Menunggu',
                 })
               }
             >
-              <Plus className="w-3 h-3" /> Tambah Siswa
+              <Plus className="w-3 h-3" /> Tambah Siswa Form A-1
             </GnotaButton>
           </div>
           <div className="overflow-x-auto max-h-56">
             <table className="w-full text-left border-collapse text-[11px]">
-              <thead className="bg-[#f8fafc] border-b border-[#e5e7eb] text-[#64748b]">
-                <tr>
-                  <th className="py-1.5 px-2.5">NISN</th>
-                  <th className="py-1.5 px-2.5">Nama Siswa</th>
-                  <th className="py-1.5 px-2.5">Kelas / Usia</th>
-                  <th className="py-1.5 px-2.5">Ortu</th>
+              <thead>
+                <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#64748b] font-bold">
+                  <th className="py-1.5 px-2.5">Nama Anak</th>
+                  <th className="py-1.5 px-2.5">Kelas &amp; Usia</th>
+                  <th className="py-1.5 px-2.5">Orang Tua</th>
                   <th className="py-1.5 px-2.5">Validasi SOP</th>
-                  <th className="py-1.5 px-2.5 text-center">Aksi</th>
+                  <th className="py-1.5 px-2.5 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e2e8f0]">
-                {form.roster.map((row) => {
-                  const chk = validateStudentRow(row, [...allOtherStudents, ...form.roster], form.jenjang, tahunAjaran);
+                {form.studentRows.map((st) => {
+                  const check = validateStudentRow(st, form.studentRows, form.jenjang, tahunAjaran, form.isBlacklisted);
                   return (
-                    <tr key={row.id} className="hover:bg-[#f0f7ff]">
-                      <td className="py-1.5 px-2.5 tabular-nums">{row.nisn || '—'}</td>
-                      <td className="py-1.5 px-2.5 font-semibold">{row.nama || '—'}</td>
-                      <td className="py-1.5 px-2.5 tabular-nums">{row.kelas} ({row.usia} thn)</td>
-                      <td className="py-1.5 px-2.5">{row.isAlm ? 'Almarhum (Terkunci)' : row.pekerjaanOrtu}</td>
+                    <tr key={st.id}>
                       <td className="py-1.5 px-2.5">
-                        {chk.status === 'VERIFIED' && <StatusBadge status="verified">Layak</StatusBadge>}
-                        {chk.status === 'WARNING' && <StatusBadge status="warning">{chk.warnings[0]}</StatusBadge>}
-                        {chk.status === 'ERROR' && <StatusBadge status="error">{chk.errors[0]}</StatusBadge>}
+                        <div className="font-bold text-[#1e293b]">{st.nama}</div>
+                        <div className="text-[10px] text-[#64748b] tabular-nums">NISN: {st.nisn} · Lhr: {st.tglLahir || '—'}</div>
                       </td>
-                      <td className="py-1.5 px-2.5 text-center space-x-1">
-                        <button
-                          type="button"
-                          onClick={() => setEditingRow({ ...row, isNew: false })}
-                          className="p-1 text-[#0059a4] hover:bg-[#e0effe] rounded-[4px]"
-                          aria-label={`Edit ${row.nama}`}
-                        >
+                      <td className="py-1.5 px-2.5 tabular-nums">{st.kelas} · {st.usia} thn ({st.gender})</td>
+                      <td className="py-1.5 px-2.5 text-[#475569]">
+                        Ayah: {st.namaAyah || '—'} ({st.isAlm ? 'Almarhum' : st.pekerjaanOrtu}) · Ibu: {st.namaIbu || '—'}
+                      </td>
+                      <td className="py-1.5 px-2.5">
+                        <StatusBadge status={check.status === 'ERROR' ? 'danger' : check.status === 'WARNING' ? 'warning' : 'verified'}>
+                          {check.status}
+                        </StatusBadge>
+                      </td>
+                      <td className="py-1.5 px-2.5 text-right whitespace-nowrap">
+                        <button type="button" onClick={() => setEditingStudent({ ...st, isNew: false })} className="text-[#0059a4] p-1">
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
-                        {!isLockedByMemo && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setForm((prev) => ({ ...prev, roster: prev.roster.filter((r) => r.id !== row.id) }))
-                            }
-                            className="p-1 text-[#b91c1c] hover:bg-[#fee2e2] rounded-[4px]"
-                            aria-label={`Hapus ${row.nama}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              studentRows: prev.studentRows.filter((r) => r.id !== st.id),
+                            }))
+                          }
+                          className="text-[#dc2626] p-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </td>
                     </tr>
                   );
@@ -368,90 +430,132 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
         </div>
       </GnotaFormModal>
 
-      {/* Nested Row Sub-Modal for Single Student Row */}
       <NestedRowModal
-        isOpen={Boolean(editingRow)}
-        title={editingRow?.isNew ? 'Tambah Baris Siswa Form A-1' : `Edit Siswa — ${editingRow?.nama || ''}`}
-        onClose={() => setEditingRow(null)}
+        isOpen={Boolean(editingStudent)}
+        title="Input / Edit Biodata Siswa Form A-1"
+        onClose={() => setEditingStudent(null)}
         onSave={() => {
-          const { isNew, ...cleanRow } = editingRow;
+          const { isNew, ...clean } = editingStudent;
           setForm((prev) => ({
             ...prev,
-            roster: isNew
-              ? [...prev.roster, cleanRow]
-              : prev.roster.map((r) => (r.id === cleanRow.id ? cleanRow : r)),
+            studentRows: isNew ? [...prev.studentRows, clean] : prev.studentRows.map((r) => (r.id === clean.id ? clean : r)),
           }));
-          setEditingRow(null);
+          setEditingStudent(null);
         }}
       >
-        {editingRow && (
-          <div className="space-y-3">
+        {editingStudent && (
+          <div className="space-y-3 text-[12px]">
             <div className="grid grid-cols-2 gap-3">
               <GnotaInput
-                label="NISN / NIK"
-                value={editingRow.nisn}
-                onChange={(e) => setEditingRow({ ...editingRow, nisn: e.target.value })}
-                tabular
+                label="Nama Lengkap Anak Asuh"
+                value={editingStudent.nama}
+                onChange={(e) => setEditingStudent({ ...editingStudent, nama: e.target.value })}
               />
               <GnotaInput
-                label="Nama Lengkap Siswa"
-                value={editingRow.nama}
-                onChange={(e) => setEditingRow({ ...editingRow, nama: e.target.value })}
+                label="NISN / NIK Siswa"
+                value={editingStudent.nisn}
+                onChange={(e) => setEditingStudent({ ...editingStudent, nisn: e.target.value })}
+                tabular
               />
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-4 gap-2">
               <div>
-                <label className="block font-semibold mb-1">L/P</label>
+                <label className="block font-semibold mb-1">Kelas ({form.jenjang})</label>
                 <select
-                  value={editingRow.gender}
-                  onChange={(e) => setEditingRow({ ...editingRow, gender: e.target.value })}
+                  value={editingStudent.kelas}
+                  onChange={(e) => setEditingStudent({ ...editingStudent, kelas: e.target.value })}
                   className="w-full px-2 py-1.5 border border-[#e2e8f0] rounded-[4px]"
                 >
-                  <option value="L">L</option>
-                  <option value="P">P</option>
+                  {getClassOptions(form.jenjang).map((k) => (
+                    <option key={k} value={k}>{k}</option>
+                  ))}
                 </select>
               </div>
               <GnotaInput
-                label="Kelas"
-                value={editingRow.kelas}
-                onChange={(e) => setEditingRow({ ...editingRow, kelas: e.target.value })}
-              />
-              <GnotaInput
-                label="Usia (thn)"
+                label="Usia (Thn)"
                 type="number"
-                value={editingRow.usia}
-                onChange={(e) => setEditingRow({ ...editingRow, usia: Number(e.target.value) })}
+                value={editingStudent.usia}
+                onChange={(e) => setEditingStudent({ ...editingStudent, usia: Number(e.target.value) })}
                 tabular
               />
+              <GnotaInput
+                label="Tgl Lahir"
+                type="date"
+                value={editingStudent.tglLahir || ''}
+                onChange={(e) => setEditingStudent({ ...editingStudent, tglLahir: e.target.value })}
+              />
+              <div>
+                <label className="block font-semibold mb-1">JK &amp; Agama</label>
+                <div className="grid grid-cols-2 gap-1">
+                  <select
+                    value={editingStudent.gender}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, gender: e.target.value })}
+                    className="px-1 py-1.5 border border-[#e2e8f0] rounded-[4px]"
+                  >
+                    <option value="L">L</option>
+                    <option value="P">P</option>
+                  </select>
+                  <select
+                    value={editingStudent.agama}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, agama: e.target.value })}
+                    className="px-1 py-1.5 border border-[#e2e8f0] rounded-[4px]"
+                  >
+                    <option value="Islam">Islam</option>
+                    <option value="Kristen">Kristen</option>
+                    <option value="Katolik">Katolik</option>
+                    <option value="Hindu">Hindu</option>
+                    <option value="Buddha">Buddha</option>
+                  </select>
+                </div>
+              </div>
             </div>
-            <GnotaInput
-              label="Pekerjaan Orang Tua"
-              value={editingRow.isAlm ? 'Almarhum' : editingRow.pekerjaanOrtu}
-              disabled={editingRow.isAlm}
-              onChange={(e) => setEditingRow({ ...editingRow, pekerjaanOrtu: e.target.value })}
-            />
-            <div className="flex items-center gap-4 pt-1">
-              <label className="flex items-center gap-2 font-semibold">
+            <div className="grid grid-cols-2 gap-3">
+              <GnotaInput
+                label="Nama Ayah"
+                value={editingStudent.namaAyah || ''}
+                onChange={(e) => setEditingStudent({ ...editingStudent, namaAyah: e.target.value })}
+              />
+              <GnotaInput
+                label="Pekerjaan Ayah / Ortu"
+                value={editingStudent.isAlm ? 'Almarhum' : editingStudent.pekerjaanOrtu}
+                disabled={editingStudent.isAlm}
+                onChange={(e) => setEditingStudent({ ...editingStudent, pekerjaanOrtu: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <GnotaInput
+                label="Nama Ibu"
+                value={editingStudent.namaIbu || ''}
+                onChange={(e) => setEditingStudent({ ...editingStudent, namaIbu: e.target.value })}
+              />
+              <GnotaInput
+                label="Pekerjaan Ibu"
+                value={editingStudent.pekerjaanIbu || 'IRT'}
+                onChange={(e) => setEditingStudent({ ...editingStudent, pekerjaanIbu: e.target.value })}
+              />
+            </div>
+            <div className="flex flex-wrap gap-4 pt-1">
+              <label className="flex items-center gap-1.5 font-semibold cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={editingRow.isAlm}
+                  checked={Boolean(editingStudent.isAlm)}
                   onChange={(e) =>
-                    setEditingRow({
-                      ...editingRow,
+                    setEditingStudent({
+                      ...editingStudent,
                       isAlm: e.target.checked,
-                      pekerjaanOrtu: e.target.checked ? 'Almarhum' : '',
+                      pekerjaanOrtu: e.target.checked ? 'Almarhum' : 'Buruh',
                     })
                   }
                 />
-                <span>Orang Tua Almarhum (Kunci &ldquo;Almarhum&rdquo;)</span>
+                Ayah Almarhum (Yatim)
               </label>
-              <label className="flex items-center gap-2 font-semibold text-[#b91c1c]">
+              <label className="flex items-center gap-1.5 font-semibold text-[#dc2626] cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={editingRow.hasPipPkh}
-                  onChange={(e) => setEditingRow({ ...editingRow, hasPipPkh: e.target.checked })}
+                  checked={Boolean(editingStudent.hasPipPkh)}
+                  onChange={(e) => setEditingStudent({ ...editingStudent, hasPipPkh: e.target.checked })}
                 />
-                <span>Penerima PIP/PKH (Blokir SOP)</span>
+                Penerima Beasiswa PIP / PKH (Blokir SOP)
               </label>
             </div>
           </div>
