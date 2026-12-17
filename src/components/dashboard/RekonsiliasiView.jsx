@@ -51,10 +51,10 @@ export default function RekonsiliasiView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-bold text-[#1e293b]">
+          <h1 className="font-editorial text-[22px] sm:text-[25px] font-semibold text-[#1C1917] leading-tight">
             Rekonsiliasi 5 Kantong Dana &amp; Ekspor Akuntansi
           </h1>
-          <p className="text-[12px] text-[#64748b]">
+          <p className="text-[12.5px] text-[#57534E] mt-0.5">
             Verifikasi keseimbangan dana masuk (UTK), realisasi Memo Ketua, dan saldo akhir per kantong.
           </p>
         </div>
@@ -68,9 +68,10 @@ export default function RekonsiliasiView() {
         </GnotaButton>
       </div>
 
-      <div className="bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
-        <table className="w-full text-left border-collapse text-[12px]">
-          <thead className="bg-[#f8fafc] border-b border-[#e5e7eb] text-[#64748b]">
+      <div className="bg-white border border-[#E6E2D8] rounded-[12px] shadow-1 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-[12px] min-w-[640px]">
+          <thead className="bg-[#FAF8F3] border-b border-[#E6E2D8] text-[#78716C]">
             <tr>
               <th className="py-2.5 px-4 font-semibold">Kantong Dana</th>
               <th className="py-2.5 px-4 font-semibold text-right">Dana Masuk (UTK)</th>
@@ -79,16 +80,16 @@ export default function RekonsiliasiView() {
               <th className="py-2.5 px-4 font-semibold text-center">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#e2e8f0] tabular-nums">
+          <tbody className="divide-y divide-[#ECE8DF] tabular-nums">
             {rows.map((r) => (
-              <tr key={r.key} className="hover:bg-[#f0f7ff]">
+              <tr key={r.key} className="hover:bg-[#EEF4FA]">
                 <td className="py-2.5 px-4">
-                  <div className="font-bold text-[#1e293b]">{BUCKET_LABELS[r.key].label}</div>
-                  <div className="text-[11px] text-[#64748b]">{BUCKET_LABELS[r.key].desc}</div>
+                  <div className="font-bold text-[#1C1917]">{BUCKET_LABELS[r.key].label}</div>
+                  <div className="text-[11px] text-[#78716C]">{BUCKET_LABELS[r.key].desc}</div>
                 </td>
                 <td className="py-2.5 px-4 text-right font-semibold">{formatRupiah(r.inflow)}</td>
                 <td className="py-2.5 px-4 text-right">{formatRupiah(r.outflow)}</td>
-                <td className="py-2.5 px-4 text-right font-bold text-[#0059a4]">
+                <td className="py-2.5 px-4 text-right font-bold text-[#0E4172]">
                   {formatRupiah(r.inflow - r.outflow)}
                 </td>
                 <td className="py-2.5 px-4 text-center">
@@ -96,17 +97,18 @@ export default function RekonsiliasiView() {
                 </td>
               </tr>
             ))}
-            <tr className="bg-[#f8fafc] font-bold text-[#1e293b]">
+            <tr className="bg-[#FAF8F3] font-bold text-[#1C1917]">
               <td className="py-2.5 px-4">TOTAL KONSOLIDASI 5 KANTONG</td>
               <td className="py-2.5 px-4 text-right">{formatRupiah(totalIn)}</td>
               <td className="py-2.5 px-4 text-right">{formatRupiah(totalOut)}</td>
-              <td className="py-2.5 px-4 text-right text-[#0059a4]">{formatRupiah(totalIn - totalOut)}</td>
+              <td className="py-2.5 px-4 text-right text-[#0E4172]">{formatRupiah(totalIn - totalOut)}</td>
               <td className="py-2.5 px-4 text-center">
                 <StatusBadge status="verified">100% Match</StatusBadge>
               </td>
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

@@ -77,10 +77,10 @@ export default function FormA1Intake() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-bold text-[#1e293b]">
-            Langkah 3 — Usulan Sekolah &amp; Input Form A-1 (Pusat Data)
+          <h1 className="font-editorial text-[22px] sm:text-[25px] font-semibold text-[#1C1917] leading-tight">
+            Usulan Sekolah &amp; Input Form A-1 (Pusat Data)
           </h1>
-          <p className="text-[12px] text-[#64748b]">
+          <p className="text-[12.5px] text-[#57534E] mt-0.5">
             Pencatatan data sekolah dengan Referensi Master Wilayah tetap, validasi anti-duplikat NISN, pemblokiran penerima PIP/PKH, dan auto-agregasi Form A.
           </p>
         </div>
@@ -109,17 +109,17 @@ export default function FormA1Intake() {
               onClick={() => setSelectedNpsn(sch.npsn)}
               className={`px-3 py-2 rounded-[6px] border text-left text-[12px] transition-colors ${
                 active
-                  ? 'bg-[#0059a4] text-white border-[#0059a4]'
+                  ? 'bg-[#0E4172] text-white border-[#0E4172]'
                   : sch.isBlacklisted
-                  ? 'bg-[#fef2f2] text-[#991b1b] border-[#fecaca]'
-                  : 'bg-white text-[#1e293b] border-[#e2e8f0] hover:bg-[#f0f7ff]'
+                  ? 'bg-[#FCF0F0] text-[#9F2B2B] border-[#F0C2C2]'
+                  : 'bg-white text-[#1C1917] border-[#ECE8DF] hover:bg-[#EEF4FA]'
               }`}
             >
               <div className="font-bold flex items-center gap-1.5">
                 {sch.nama}
                 {sch.isBlacklisted && <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-600 text-white">BLOKIR E-2</span>}
               </div>
-              <div className={`text-[10.5px] ${active ? 'text-blue-100' : 'text-[#64748b]'}`}>
+              <div className={`text-[10.5px] ${active ? 'text-blue-100' : 'text-[#78716C]'}`}>
                 {sch.jenjang} · Kec. {sch.kecamatan}, {sch.kabupaten}
               </div>
             </button>
@@ -130,14 +130,14 @@ export default function FormA1Intake() {
       {activeSchool && (
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
           {/* Tabel Siswa Form A-1 */}
-          <div className="xl:col-span-2 bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-2">
+          <div className="xl:col-span-2 bg-white border border-[#E6E2D8] rounded-[8px] shadow-1 overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#E6E2D8] flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-[14px] font-bold text-[#1e293b] flex items-center gap-2">
+                <h2 className="text-[14px] font-bold text-[#1C1917] flex items-center gap-2">
                   Formulir A-1: {activeSchool.nama}
                   {activeSchool.isBlacklisted && <StatusBadge status="danger">DIBLOKIR FORM E-2</StatusBadge>}
                 </h2>
-                <p className="text-[11px] text-[#64748b]">
+                <p className="text-[11px] text-[#78716C]">
                   {activeSchool.alamat} · Kec. {activeSchool.kecamatan}, {activeSchool.kabupaten}, {activeSchool.provinsi} · Telp: {activeSchool.telp}
                 </p>
               </div>
@@ -156,7 +156,7 @@ export default function FormA1Intake() {
             </div>
 
             {activeSchool.isBlacklisted && (
-              <div className="m-3 p-3 bg-[#fef2f2] border border-[#fecaca] rounded-[6px] text-[#991b1b] text-[12px] flex items-start gap-2">
+              <div className="m-3 p-3 bg-[#FCF0F0] border border-[#F0C2C2] rounded-[6px] text-[#9F2B2B] text-[12px] flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold">Sekolah Diblokir dari Usulan Bantuan Tahun Ini</div>
@@ -168,7 +168,7 @@ export default function FormA1Intake() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-[11.5px]">
                 <thead>
-                  <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#64748b] text-[11px] font-bold">
+                  <tr className="bg-[#FAF8F3] border-b border-[#ECE8DF] text-[#78716C] text-[11px] font-bold">
                     <th className="py-2 px-3">NISN &amp; Nama Anak</th>
                     <th className="py-2 px-3">Kelas / Usia</th>
                     <th className="py-2 px-3">Tgl Lahir &amp; Agama</th>
@@ -176,7 +176,7 @@ export default function FormA1Intake() {
                     <th className="py-2 px-3">Alokasi / Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e2e8f0]">
+                <tbody className="divide-y divide-[#ECE8DF]">
                   {schoolStudents.map((st) => {
                     const check = validateStudentRow(
                       st,
@@ -186,22 +186,22 @@ export default function FormA1Intake() {
                       Boolean(activeSchool.isBlacklisted)
                     );
                     return (
-                      <tr key={st.id} className={check.status === 'ERROR' ? 'bg-red-50/50' : 'hover:bg-[#f0f7ff]/40'}>
+                      <tr key={st.id} className={check.status === 'ERROR' ? 'bg-red-50/50' : 'hover:bg-[#EEF4FA]/40'}>
                         <td className="py-2.5 px-3">
-                          <div className="font-bold text-[#1e293b]">{st.nama}</div>
-                          <div className="text-[10.5px] text-[#64748b] tabular-nums">NISN: {st.nisn} ({st.gender})</div>
+                          <div className="font-bold text-[#1C1917]">{st.nama}</div>
+                          <div className="text-[10.5px] text-[#78716C] tabular-nums">NISN: {st.nisn} ({st.gender})</div>
                         </td>
                         <td className="py-2.5 px-3 tabular-nums">
                           <div className="font-semibold">{st.kelas}</div>
-                          <div className="text-[10.5px] text-[#64748b]">{st.usia} thn · {st.statusSiswa || 'Aktif'}</div>
+                          <div className="text-[10.5px] text-[#78716C]">{st.usia} thn · {st.statusSiswa || 'Aktif'}</div>
                         </td>
                         <td className="py-2.5 px-3 tabular-nums">
                           <div>{st.tglLahir || '—'}</div>
-                          <div className="text-[10.5px] text-[#64748b]">{st.agama}</div>
+                          <div className="text-[10.5px] text-[#78716C]">{st.agama}</div>
                         </td>
                         <td className="py-2.5 px-3">
                           <div>Ayah: {st.namaAyah || '—'} ({st.isAlm ? 'Almarhum' : st.pekerjaanOrtu})</div>
-                          <div className="text-[10.5px] text-[#64748b]">Ibu: {st.namaIbu || '—'} ({st.pekerjaanIbu || 'IRT'})</div>
+                          <div className="text-[10.5px] text-[#78716C]">Ibu: {st.namaIbu || '—'} ({st.pekerjaanIbu || 'IRT'})</div>
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="flex flex-col items-start gap-1">
@@ -215,14 +215,14 @@ export default function FormA1Intake() {
                               )}
                             </StatusBadge>
                             {check.errors.map((er, i) => (
-                              <span key={i} className="text-[10px] text-[#dc2626] font-medium">{er}</span>
+                              <span key={i} className="text-[10px] text-[#9F2B2B] font-medium">{er}</span>
                             ))}
                             {st.allocatedCode ? (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#0059a4] font-bold">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EEF4FA] text-[#0E4172] font-bold">
                                 Dialokasi: {st.allocatedCode}
                               </span>
                             ) : (
-                              <span className="text-[10px] text-[#64748b]">Bebas / Belum Dialokasi</span>
+                              <span className="text-[10px] text-[#78716C]">Bebas / Belum Dialokasi</span>
                             )}
                           </div>
                         </td>
@@ -235,59 +235,59 @@ export default function FormA1Intake() {
           </div>
 
           {/* Panel Ringkasan Form A (Read-Only) */}
-          <div className="bg-white border border-[#e5e7eb] rounded-[8px] p-4 shadow-1 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#e5e7eb] pb-2.5">
+          <div className="bg-white border border-[#E6E2D8] rounded-[8px] p-4 shadow-1 space-y-3">
+            <div className="flex items-center justify-between border-b border-[#E6E2D8] pb-2.5">
               <div>
-                <h3 className="text-[13px] font-bold text-[#1e293b]">Cover Formulir A (Read-Only)</h3>
-                <p className="text-[11px] text-[#64748b]">Auto-agregasi dari baris Form A-1</p>
+                <h3 className="text-[13px] font-bold text-[#1C1917]">Cover Formulir A (Read-Only)</h3>
+                <p className="text-[11px] text-[#78716C]">Auto-agregasi dari baris Form A-1</p>
               </div>
-              <Lock className="w-4 h-4 text-[#64748b]" />
+              <Lock className="w-4 h-4 text-[#78716C]" />
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-[12px]">
-              <div className="p-2.5 rounded bg-[#f8fafc] border border-[#e2e8f0]">
-                <div className="text-[10.5px] text-[#64748b]">Lolos Validasi SOP</div>
-                <div className="text-[18px] font-extrabold text-[#15803d] tabular-nums">{summary.eligibleCount} Anak</div>
+              <div className="p-2.5 rounded bg-[#FAF8F3] border border-[#ECE8DF]">
+                <div className="text-[10.5px] text-[#78716C]">Lolos Validasi SOP</div>
+                <div className="text-[18px] font-extrabold text-[#166534] tabular-nums">{summary.eligibleCount} Anak</div>
               </div>
-              <div className="p-2.5 rounded bg-[#f8fafc] border border-[#e2e8f0]">
-                <div className="text-[10.5px] text-[#64748b]">Diblokir (PIP/Duplikat/E2)</div>
-                <div className="text-[18px] font-extrabold text-[#dc2626] tabular-nums">{summary.blockedCount} Anak</div>
+              <div className="p-2.5 rounded bg-[#FAF8F3] border border-[#ECE8DF]">
+                <div className="text-[10.5px] text-[#78716C]">Diblokir (PIP/Duplikat/E2)</div>
+                <div className="text-[18px] font-extrabold text-[#9F2B2B] tabular-nums">{summary.blockedCount} Anak</div>
               </div>
             </div>
 
             <table className="w-full text-[11.5px] border-collapse">
               <thead>
-                <tr className="border-b border-[#e2e8f0] text-[#64748b] text-[10.5px]">
+                <tr className="border-b border-[#ECE8DF] text-[#78716C] text-[10.5px]">
                   <th className="py-1.5 text-left">Kelas</th>
                   <th className="py-1.5 text-right">L</th>
                   <th className="py-1.5 text-right">P</th>
                   <th className="py-1.5 text-right">Lolos SOP</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e2e8f0] tabular-nums">
+              <tbody className="divide-y divide-[#ECE8DF] tabular-nums">
                 {summary.byGrade.map((g) => (
                   <tr key={g.kelas}>
                     <td className="py-1.5 font-semibold">{g.kelas}</td>
                     <td className="py-1.5 text-right">{g.L}</td>
                     <td className="py-1.5 text-right">{g.P}</td>
-                    <td className="py-1.5 text-right font-bold text-[#0059a4]">{g.eligible}</td>
+                    <td className="py-1.5 text-right font-bold text-[#0E4172]">{g.eligible}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
 
-            <div className="pt-2 border-t border-[#e5e7eb] space-y-1 text-[11.5px] tabular-nums">
+            <div className="pt-2 border-t border-[#E6E2D8] space-y-1 text-[11.5px] tabular-nums">
               <div className="flex justify-between">
-                <span className="text-[#64748b]">Dana Bersih Anak Asuh:</span>
+                <span className="text-[#78716C]">Dana Bersih Anak Asuh:</span>
                 <span className="font-bold">{formatRupiah(summary.netAidTotal)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#64748b]">Biaya Operasional (n×25rb):</span>
+                <span className="text-[#78716C]">Biaya Operasional (n×25rb):</span>
                 <span className="font-bold">{formatRupiah(summary.opsFeeTotal)}</span>
               </div>
-              <div className="flex justify-between text-[13px] pt-1 border-t border-dashed border-[#e2e8f0]">
-                <span className="font-bold text-[#1e293b]">Total Kebutuhan Form A:</span>
-                <span className="font-extrabold text-[#0059a4]">{formatRupiah(summary.grossTotal)}</span>
+              <div className="flex justify-between text-[13px] pt-1 border-t border-dashed border-[#ECE8DF]">
+                <span className="font-bold text-[#1C1917]">Total Kebutuhan Form A:</span>
+                <span className="font-extrabold text-[#0E4172]">{formatRupiah(summary.grossTotal)}</span>
               </div>
             </div>
           </div>

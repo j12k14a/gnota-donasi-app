@@ -165,14 +165,14 @@ export default function MatchingOtaWorkspace() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-bold text-[#1e293b]">
-            Langkah 4 &amp; 5 — Alokasi Anak Asuh OTA ↔ Sekolah, Form MKD &amp; Pengajuan Memo/FPD
+          <h1 className="font-editorial text-[22px] sm:text-[25px] font-semibold text-[#1C1917] leading-tight">
+            Alokasi Anak Asuh, Form MKD &amp; Pengajuan Memo/FPD
           </h1>
-          <p className="text-[12px] text-[#64748b]">
+          <p className="text-[12.5px] text-[#57534E] mt-0.5">
             Cocokkan saldo donasi OTA yang telah diverifikasi Keuangan ke siswa bebas di sekolah non-blokir, cetak Formulir MKD, lalu ajukan Memo &amp; FPD.
           </p>
         </div>
-        <div className="px-3 py-1.5 rounded-[6px] bg-[#fef2f2] border border-[#fecaca] text-[#991b1b] text-[11px] font-semibold flex items-center gap-1.5">
+        <div className="px-3 py-1.5 rounded-[6px] bg-[#FCF0F0] border border-[#F0C2C2] text-[#9F2B2B] text-[11px] font-semibold flex items-center gap-1.5">
           <Lock className="w-3.5 h-3.5 shrink-0" />
           Data anak asuh &amp; donatur bersifat rahasia internal (tidak dipublikasikan ke luar)
         </div>
@@ -180,11 +180,11 @@ export default function MatchingOtaWorkspace() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* KOLOM KIRI: KANTONG DONASI OTA */}
-        <div className="lg:col-span-4 bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
-          <div className="px-4 py-3 bg-[#f8fafc] border-b border-[#e5e7eb] font-bold text-[13px] text-[#1e293b]">
-            1. Pilih Kantong Donasi OTA ({donations.length})
+        <div className="lg:col-span-4 bg-white border border-[#E6E2D8] rounded-[8px] shadow-1 overflow-hidden">
+          <div className="px-4 py-3 bg-[#FAF8F3] border-b border-[#E6E2D8] font-bold text-[13px] text-[#1C1917]">
+            Pilih Kantong Donasi OTA ({donations.length})
           </div>
-          <div className="divide-y divide-[#e2e8f0] max-h-[540px] overflow-y-auto">
+          <div className="divide-y divide-[#ECE8DF] max-h-[540px] overflow-y-auto">
             {donations.map((don) => {
               const active = don.id === activeDonation?.id;
               const verified = don.verifikasiKeuangan === 'Terverifikasi Keuangan';
@@ -194,19 +194,19 @@ export default function MatchingOtaWorkspace() {
                   type="button"
                   onClick={() => setSelectedDonId(don.id)}
                   className={`w-full p-3.5 text-left transition-colors ${
-                    active ? 'bg-[#eff6ff] border-l-4 border-[#0059a4]' : 'hover:bg-[#f8fafc]'
+                    active ? 'bg-[#EEF4FA] border-l-4 border-[#0E4172]' : 'hover:bg-[#FAF8F3]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-1.5 py-0.5 rounded bg-[#0059a4] text-white font-bold text-[10px] tabular-nums">
+                    <span className="px-1.5 py-0.5 rounded bg-[#0E4172] text-white font-bold text-[10px] tabular-nums">
                       {don.kodeAlokasi}
                     </span>
                     <StatusBadge status={verified ? 'verified' : 'warning'}>
                       {verified ? 'Dana Sah Keuangan' : 'Belum Verif Keuangan'}
                     </StatusBadge>
                   </div>
-                  <div className="font-bold text-[12.5px] text-[#1e293b] mt-1.5">{don.donorNama}</div>
-                  <div className="text-[11px] text-[#64748b] tabular-nums mt-0.5">
+                  <div className="font-bold text-[12.5px] text-[#1C1917] mt-1.5">{don.donorNama}</div>
+                  <div className="text-[11px] text-[#78716C] tabular-nums mt-0.5">
                     Jenjang {don.tier} · {don.unitCount} unit AA · {formatRupiah(don.netAid)}
                   </div>
                 </button>
@@ -218,13 +218,13 @@ export default function MatchingOtaWorkspace() {
         {/* KOLOM KANAN: SEKOLAH & PEMILIHAN SISWA + CETAK MKD */}
         <div className="lg:col-span-8 space-y-4">
           {/* Pemilihan Sekolah */}
-          <div className="bg-white border border-[#e5e7eb] rounded-[8px] p-4 shadow-1 space-y-3">
+          <div className="bg-white border border-[#E6E2D8] rounded-[8px] p-4 shadow-1 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-bold text-[13px] text-[#1e293b]">
-                2. Pilih Sekolah Terverifikasi Form A-1 ({tahunAjaran})
+              <div className="font-bold text-[13px] text-[#1C1917]">
+                Pilih Sekolah Terverifikasi Form A-1 ({tahunAjaran})
               </div>
               {activeDonation && (
-                <div className="text-[11.5px] text-[#0059a4] font-semibold tabular-nums">
+                <div className="text-[11.5px] text-[#0E4172] font-semibold tabular-nums">
                   Teralokasi Sistem: {allocatedCountForCode} / Kuota {activeDonation.unitCount} AA
                 </div>
               )}
@@ -243,21 +243,21 @@ export default function MatchingOtaWorkspace() {
                     onClick={() => setSelectedSchoolNpsn(sch.npsn)}
                     className={`p-3 rounded-[6px] border text-left transition-all ${
                       active
-                        ? 'border-[#0059a4] bg-[#eff6ff]/70 ring-1 ring-[#0059a4]'
+                        ? 'border-[#0E4172] bg-[#EEF4FA]/70 ring-1 ring-[#0E4172]'
                         : sch.isBlacklisted
-                        ? 'border-[#fecaca] bg-[#fef2f2]'
-                        : 'border-[#e2e8f0] hover:bg-[#f8fafc]'
+                        ? 'border-[#F0C2C2] bg-[#FCF0F0]'
+                        : 'border-[#ECE8DF] hover:bg-[#FAF8F3]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-bold text-[12.5px] text-[#1e293b]">{sch.nama}</span>
+                      <span className="font-bold text-[12.5px] text-[#1C1917]">{sch.nama}</span>
                       {sch.isBlacklisted ? (
                         <StatusBadge status="danger">BLOKIR E-2</StatusBadge>
                       ) : (
                         <StatusBadge status="info">{sch.jenjang}</StatusBadge>
                       )}
                     </div>
-                    <div className="text-[11px] text-[#64748b] mt-0.5">
+                    <div className="text-[11px] text-[#78716C] mt-0.5">
                       Kec. {sch.kecamatan}, {sch.kabupaten} · {schFreeCount} siswa siap dibantu
                     </div>
                   </button>
@@ -266,7 +266,7 @@ export default function MatchingOtaWorkspace() {
             </div>
 
             {(isSchoolBlocked || zakatMismatch) && (
-              <div className="p-3 rounded-[6px] bg-[#fef2f2] border border-[#fecaca] text-[#991b1b] text-[12px] flex items-start gap-2">
+              <div className="p-3 rounded-[6px] bg-[#FCF0F0] border border-[#F0C2C2] text-[#9F2B2B] text-[12px] flex items-start gap-2">
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                 <div>
                   {isSchoolBlocked
@@ -279,13 +279,13 @@ export default function MatchingOtaWorkspace() {
 
           {/* Checklist Siswa + Cetak Form MKD + Buat Memo & FPD */}
           {activeSchool && (
-            <div className="bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-2 bg-[#f8fafc]">
+            <div className="bg-white border border-[#E6E2D8] rounded-[8px] shadow-1 overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E6E2D8] flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F3]">
                 <div>
-                  <h3 className="text-[13px] font-bold text-[#1e293b]">
-                    3. Daftar Anak Asuh {activeSchool.nama} ({checkedIds.length} dipilih)
+                  <h3 className="text-[13px] font-bold text-[#1C1917]">
+                    Daftar Anak Asuh {activeSchool.nama} ({checkedIds.length} dipilih)
                   </h3>
-                  <p className="text-[11px] text-[#64748b]">
+                  <p className="text-[11px] text-[#78716C]">
                     Centang siswa untuk dialokasikan ke <strong>{activeDonation?.kodeAlokasi}</strong> lalu cetak Form MKD sebagai dasar Memo &amp; FPD.
                   </p>
                 </div>
@@ -302,7 +302,7 @@ export default function MatchingOtaWorkspace() {
               <div className="overflow-x-auto max-h-64">
                 <table className="w-full text-left border-collapse text-[11.5px]">
                   <thead>
-                    <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#64748b] text-[10.5px] font-bold">
+                    <tr className="bg-[#FAF8F3] border-b border-[#ECE8DF] text-[#78716C] text-[10.5px] font-bold">
                       <th className="py-2 px-3 w-8">Pilih</th>
                       <th className="py-2 px-3">Nama Anak &amp; NISN</th>
                       <th className="py-2 px-3">Kelas &amp; Umur</th>
@@ -310,12 +310,12 @@ export default function MatchingOtaWorkspace() {
                       <th className="py-2 px-3">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e2e8f0]">
+                  <tbody className="divide-y divide-[#ECE8DF]">
                     {schoolStudents.map((st) => {
                       const blockedRow = st.hasPipPkh || isSchoolBlocked || (isZakat && st.agama !== 'Islam');
                       const isChecked = checkedIds.includes(st.id);
                       return (
-                        <tr key={st.id} className={blockedRow ? 'bg-red-50/40 opacity-75' : 'hover:bg-[#f0f7ff]/40'}>
+                        <tr key={st.id} className={blockedRow ? 'bg-red-50/40 opacity-75' : 'hover:bg-[#EEF4FA]/40'}>
                           <td className="py-2 px-3">
                             <input
                               type="checkbox"
@@ -325,11 +325,11 @@ export default function MatchingOtaWorkspace() {
                             />
                           </td>
                           <td className="py-2 px-3">
-                            <div className="font-bold text-[#1e293b]">{st.nama}</div>
-                            <div className="text-[10px] text-[#64748b] tabular-nums">{st.nisn} · {st.gender} · {st.agama}</div>
+                            <div className="font-bold text-[#1C1917]">{st.nama}</div>
+                            <div className="text-[10px] text-[#78716C] tabular-nums">{st.nisn} · {st.gender} · {st.agama}</div>
                           </td>
                           <td className="py-2 px-3 tabular-nums">{st.kelas} · {st.usia} thn</td>
-                          <td className="py-2 px-3 text-[11px] text-[#475569]">
+                          <td className="py-2 px-3 text-[11px] text-[#57534E]">
                             {st.namaAyah || '—'} / {st.namaIbu || '—'}
                           </td>
                           <td className="py-2 px-3">
@@ -349,14 +349,14 @@ export default function MatchingOtaWorkspace() {
               </div>
 
               {/* Footer: Rekap Kelas + Tombol Cetak Form MKD + Buat Memo & FPD */}
-              <div className="px-4 py-3 bg-[#f8fafc] border-t border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
+              <div className="px-4 py-3 bg-[#FAF8F3] border-t border-[#E6E2D8] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="font-bold text-[#475569]">Rekap Kelas Dialokasikan:</span>
+                  <span className="font-bold text-[#57534E]">Rekap Kelas Dialokasikan:</span>
                   {classBreakdown.length === 0 ? (
-                    <span className="text-[#64748b]">Belum ada pilihan</span>
+                    <span className="text-[#78716C]">Belum ada pilihan</span>
                   ) : (
                     classBreakdown.map(([cls, cnt]) => (
-                      <span key={cls} className="px-2 py-0.5 rounded bg-white border border-[#cbd5e1] font-bold tabular-nums">
+                      <span key={cls} className="px-2 py-0.5 rounded bg-white border border-[#DFDBD0] font-bold tabular-nums">
                         {cls}: {cnt} AA
                       </span>
                     ))

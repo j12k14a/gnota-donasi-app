@@ -74,10 +74,10 @@ export default function DonasiKuitansiView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-bold text-[#1e293b]">
-            Langkah 2 — Donasi, Verifikasi Tim Keuangan, Surat UTK &amp; Kuitansi
+          <h1 className="font-editorial text-[22px] sm:text-[25px] font-semibold text-[#1C1917] leading-tight">
+            Donasi, Verifikasi Tim Keuangan, Surat UTK &amp; Kuitansi
           </h1>
-          <p className="text-[12px] text-[#64748b]">
+          <p className="text-[12.5px] text-[#57534E] mt-0.5">
             Tim Keuangan memverifikasi mutasi dana masuk, lalu Tim Fundraising &amp; Program mencetak/mengunduh Surat UTK &amp; Kuitansi 2 halaman untuk OTA.
           </p>
         </div>
@@ -93,35 +93,35 @@ export default function DonasiKuitansiView() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white border border-[#e5e7eb] rounded-[8px] p-3.5 shadow-1">
-          <div className="text-[11px] font-semibold text-[#64748b]">Total Donasi Masuk (Bruto)</div>
-          <div className="text-[18px] font-extrabold text-[#1e293b] tabular-nums mt-0.5">{formatRupiah(totalGross)}</div>
+        <div className="bg-white border border-[#E6E2D8] rounded-[8px] p-3.5 shadow-1">
+          <div className="text-[11px] font-semibold text-[#78716C]">Total Donasi Masuk (Bruto)</div>
+          <div className="text-[18px] font-extrabold text-[#1C1917] tabular-nums mt-0.5">{formatRupiah(totalGross)}</div>
         </div>
-        <div className="bg-white border border-[#e5e7eb] rounded-[8px] p-3.5 shadow-1">
-          <div className="text-[11px] font-semibold text-[#64748b]">Hak Bersih Anak Asuh / Zakat / Umum</div>
-          <div className="text-[18px] font-extrabold text-[#0059a4] tabular-nums mt-0.5">{formatRupiah(totalNet)}</div>
+        <div className="bg-white border border-[#E6E2D8] rounded-[8px] p-3.5 shadow-1">
+          <div className="text-[11px] font-semibold text-[#78716C]">Hak Bersih Anak Asuh / Zakat / Umum</div>
+          <div className="text-[18px] font-extrabold text-[#0E4172] tabular-nums mt-0.5">{formatRupiah(totalNet)}</div>
         </div>
-        <div className="bg-white border border-[#e5e7eb] rounded-[8px] p-3.5 shadow-1">
-          <div className="text-[11px] font-semibold text-[#64748b]">Kantong Operasional &amp; Sisa Ops</div>
-          <div className="text-[18px] font-extrabold text-[#64748b] tabular-nums mt-0.5">{formatRupiah(totalOps)}</div>
+        <div className="bg-white border border-[#E6E2D8] rounded-[8px] p-3.5 shadow-1">
+          <div className="text-[11px] font-semibold text-[#78716C]">Kantong Operasional &amp; Sisa Ops</div>
+          <div className="text-[18px] font-extrabold text-[#78716C] tabular-nums mt-0.5">{formatRupiah(totalOps)}</div>
         </div>
-        <div className="bg-white border border-[#e5e7eb] rounded-[8px] p-3.5 shadow-1">
-          <div className="text-[11px] font-semibold text-[#64748b]">Antrean Verifikasi Keuangan</div>
-          <div className="text-[18px] font-extrabold text-[#b45309] tabular-nums mt-0.5">{pendingCount} Transaksi</div>
+        <div className="bg-white border border-[#E6E2D8] rounded-[8px] p-3.5 shadow-1">
+          <div className="text-[11px] font-semibold text-[#78716C]">Antrean Verifikasi Keuangan</div>
+          <div className="text-[18px] font-extrabold text-[#9A5B13] tabular-nums mt-0.5">{pendingCount} Transaksi</div>
         </div>
       </div>
 
       {/* Ledger Table */}
-      <div className="bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-[#E6E2D8] rounded-[8px] shadow-1 overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E6E2D8] flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-[#64748b] absolute left-2.5 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#78716C] absolute left-2.5 top-2.5" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kuitansi, UTK, nama OTA, keterangan..."
-              className="w-full pl-8 pr-3 py-1.5 text-[12px] border border-[#e2e8f0] rounded-[4px]"
+              className="w-full pl-8 pr-3 py-1.5 text-[12px] border border-[#ECE8DF] rounded-[4px]"
             />
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -136,8 +136,8 @@ export default function DonasiKuitansiView() {
                 onClick={() => setVerifyFilter(t.id)}
                 className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border ${
                   verifyFilter === t.id
-                    ? 'bg-[#0059a4] text-white border-[#0059a4]'
-                    : 'bg-white text-[#64748b] border-[#e2e8f0] hover:bg-[#f0f7ff]'
+                    ? 'bg-[#0E4172] text-white border-[#0E4172]'
+                    : 'bg-white text-[#78716C] border-[#ECE8DF] hover:bg-[#EEF4FA]'
                 }`}
               >
                 {t.label}
@@ -149,7 +149,7 @@ export default function DonasiKuitansiView() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
-              <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#64748b] text-[11px] font-bold">
+              <tr className="bg-[#FAF8F3] border-b border-[#ECE8DF] text-[#78716C] text-[11px] font-bold">
                 <th className="py-2.5 px-4">No. UTK &amp; Kuitansi</th>
                 <th className="py-2.5 px-4">Donatur / OTA &amp; Keterangan</th>
                 <th className="py-2.5 px-4">Peruntukan &amp; Kantong</th>
@@ -158,35 +158,35 @@ export default function DonasiKuitansiView() {
                 <th className="py-2.5 px-4 text-right">Aksi Dokumen</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e2e8f0]">
+            <tbody className="divide-y divide-[#ECE8DF]">
               {filtered.map((row) => {
                 const isVerified = row.verifikasiKeuangan === 'Terverifikasi Keuangan';
                 return (
-                  <tr key={row.id} className="hover:bg-[#f0f7ff]/40">
+                  <tr key={row.id} className="hover:bg-[#EEF4FA]/40">
                     <td className="py-3 px-4 tabular-nums">
-                      <div className="font-bold text-[#0059a4]">{row.kuitansiNo}</div>
-                      <div className="text-[10.5px] text-[#64748b]">UTK: {row.utkNo}</div>
-                      <div className="text-[10px] text-[#64748b]">{row.tanggal}</div>
+                      <div className="font-bold text-[#0E4172]">{row.kuitansiNo}</div>
+                      <div className="text-[10.5px] text-[#78716C]">UTK: {row.utkNo}</div>
+                      <div className="text-[10px] text-[#78716C]">{row.tanggal}</div>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-bold text-[#1e293b]">{row.donorNama}</div>
-                      <div className="text-[11px] text-[#64748b] mt-0.5">{row.keterangan || '—'}</div>
-                      <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#0059a4] font-bold text-[10px]">
+                      <div className="font-bold text-[#1C1917]">{row.donorNama}</div>
+                      <div className="text-[11px] text-[#78716C] mt-0.5">{row.keterangan || '—'}</div>
+                      <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#EEF4FA] text-[#0E4172] font-bold text-[10px]">
                         Kode: {row.kodeAlokasi}
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-[#1e293b]">Jenjang {row.tier}</div>
+                      <div className="font-semibold text-[#1C1917]">Jenjang {row.tier}</div>
                       <StatusBadge status={row.bucket === 'ZAKAT' ? 'warning' : 'info'}>
                         {BUCKET_LABELS[row.bucket]?.short || row.bucket}
                       </StatusBadge>
                     </td>
                     <td className="py-3 px-4 text-right tabular-nums">
-                      <div className="font-bold text-[#1e293b]">{formatRupiah(row.grossNominal)}</div>
-                      <div className="text-[11px] text-[#15803d] font-semibold">
+                      <div className="font-bold text-[#1C1917]">{formatRupiah(row.grossNominal)}</div>
+                      <div className="text-[11px] text-[#166534] font-semibold">
                         {row.unitCount} AA · Bersih {formatRupiah(row.netAid)}
                       </div>
-                      <div className="text-[10px] text-[#64748b]">
+                      <div className="text-[10px] text-[#78716C]">
                         Ops+Sisa: {formatRupiah((row.opsFee || 0) + (row.sisaOps || 0))}
                       </div>
                     </td>
@@ -196,7 +196,7 @@ export default function DonasiKuitansiView() {
                           <StatusBadge status="verified">
                             <CheckCircle2 className="w-3 h-3" /> Terverifikasi Keuangan
                           </StatusBadge>
-                          <div className="text-[10px] text-[#64748b] mt-1 tabular-nums">{row.buktiTransferRef}</div>
+                          <div className="text-[10px] text-[#78716C] mt-1 tabular-nums">{row.buktiTransferRef}</div>
                         </div>
                       ) : (
                         <div className="space-y-1.5">
@@ -221,7 +221,7 @@ export default function DonasiKuitansiView() {
                           <Receipt className="w-3 h-3" /> UTK &amp; Kuitansi
                         </GnotaButton>
                         <GnotaButton size="xs" variant="ghost" onClick={() => handleDownloadPdf(row)} title="Download PDF">
-                          <FileDown className="w-3.5 h-3.5 text-[#0059a4]" />
+                          <FileDown className="w-3.5 h-3.5 text-[#0E4172]" />
                         </GnotaButton>
                         <GnotaButton
                           size="xs"
@@ -245,12 +245,12 @@ export default function DonasiKuitansiView() {
       {selectedDonation && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex justify-end">
           <div className="w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-2 bg-[#f8fafc]">
+            <div className="px-5 py-3.5 border-b border-[#E6E2D8] flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F3]">
               <div>
-                <div className="text-[13px] font-bold text-[#1e293b]">
+                <div className="text-[13px] font-bold text-[#1C1917]">
                   Preview Dokumen 2 Halaman — Surat UTK &amp; Kuitansi Resmi
                 </div>
-                <div className="text-[11px] text-[#64748b]">
+                <div className="text-[11px] text-[#78716C]">
                   {selectedDonation.utkNo} · {selectedDonation.kuitansiNo}
                 </div>
               </div>
@@ -281,35 +281,35 @@ export default function DonasiKuitansiView() {
                 <button
                   type="button"
                   onClick={() => setSelectedDonation(null)}
-                  className="p-1.5 text-[#64748b] hover:bg-slate-200 rounded-[4px]"
+                  className="p-1.5 text-[#78716C] hover:bg-slate-200 rounded-[4px]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-6 bg-[#f1f5f9]">
+            <div className="flex-1 overflow-y-auto p-5 space-y-6 bg-[#F2EFE8]">
               {/* HALAMAN 1: SURAT UCAPAN TERIMA KASIH */}
-              <div id="printable-document" className="bg-white border border-[#cbd5e1] rounded-[6px] p-6 shadow-sm text-[11.5px] leading-relaxed">
-                <div className="flex items-center gap-3 pb-3 mb-4 border-b-2 border-[#0059a4]">
+              <div id="printable-document" className="bg-white border border-[#DFDBD0] rounded-[6px] p-6 shadow-sm text-[11.5px] leading-relaxed">
+                <div className="flex items-center gap-3 pb-3 mb-4 border-b-2 border-[#0E4172]">
                   <img
                     src="./logo-gnota.png"
                     alt="Logo GNOTA"
                     className="w-12 h-12 rounded-full object-cover bg-white shrink-0 border border-slate-200"
                   />
                   <div>
-                    <div className="text-[9px] font-bold text-[#64748b] uppercase">PENGURUS</div>
-                    <div className="text-[13px] font-extrabold text-[#0059a4]">{YAYASAN_INFO.namaResmi}</div>
-                    <div className="text-[9.5px] text-[#475569]">{YAYASAN_INFO.alamat}</div>
-                    <div className="text-[9px] text-[#64748b]">{YAYASAN_INFO.website} · {YAYASAN_INFO.email}</div>
+                    <div className="text-[9px] font-bold text-[#78716C] uppercase">PENGURUS</div>
+                    <div className="text-[13px] font-extrabold text-[#0E4172]">{YAYASAN_INFO.namaResmi}</div>
+                    <div className="text-[9.5px] text-[#57534E]">{YAYASAN_INFO.alamat}</div>
+                    <div className="text-[9px] text-[#78716C]">{YAYASAN_INFO.website} · {YAYASAN_INFO.email}</div>
                   </div>
                 </div>
 
                 <div className="text-right text-[11px] mb-3">Jakarta, {selectedDonation.tanggal}</div>
                 <div className="mb-3">
                   <div>Kepada Yth.</div>
-                  <div className="font-bold text-[#1e293b]">{selectedDonation.donorNama}</div>
-                  <div className="text-[#475569]">Email: {activeDonor?.email || 'donatur@gn-ota.or.id'}</div>
+                  <div className="font-bold text-[#1C1917]">{selectedDonation.donorNama}</div>
+                  <div className="text-[#57534E]">Email: {activeDonor?.email || 'donatur@gn-ota.or.id'}</div>
                 </div>
                 <div className="grid grid-cols-[80px_1fr] gap-y-0.5 mb-3 text-[11px]">
                   <span>Nomor</span><span>: {selectedDonation.utkNo}</span>
@@ -321,9 +321,9 @@ export default function DonasiKuitansiView() {
                 <p className="mb-3">
                   Yayasan GNOTA mengucapkan terima kasih atas bantuan dana pendidikan yang Bapak/Ibu/Instansi berikan pada tanggal <strong>{selectedDonation.tanggal}</strong> untuk membantu anak-anak Indonesia menyelesaikan pendidikan sejumlah:
                 </p>
-                <div className="text-center py-2.5 px-3 my-3 bg-[#f8fafc] border border-[#e2e8f0] rounded">
-                  <div className="text-[15px] font-extrabold text-[#0059a4] tabular-nums">{formatRupiah(selectedDonation.grossNominal)},-</div>
-                  <div className="text-[11px] font-bold text-[#334155]">({terbilangRupiah(selectedDonation.grossNominal)})</div>
+                <div className="text-center py-2.5 px-3 my-3 bg-[#FAF8F3] border border-[#ECE8DF] rounded">
+                  <div className="text-[15px] font-extrabold text-[#0E4172] tabular-nums">{formatRupiah(selectedDonation.grossNominal)},-</div>
+                  <div className="text-[11px] font-bold text-[#292524]">({terbilangRupiah(selectedDonation.grossNominal)})</div>
                 </div>
                 <p className="mb-2 font-semibold">Dana bantuan tersebut dialokasikan untuk:</p>
                 <ol className="list-decimal pl-5 space-y-1 mb-4">
@@ -346,8 +346,8 @@ export default function DonasiKuitansiView() {
               </div>
 
               {/* HALAMAN 2: KUITANSI PENERIMAAN DONASI */}
-              <div id="printable-receipt" className="bg-white border border-[#cbd5e1] rounded-[6px] p-6 shadow-sm text-[11.5px]">
-                <div className="flex items-center justify-between pb-3 mb-4 border-b-2 border-[#0059a4]">
+              <div id="printable-receipt" className="bg-white border border-[#DFDBD0] rounded-[6px] p-6 shadow-sm text-[11.5px]">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b-2 border-[#0E4172]">
                   <div className="flex items-center gap-3">
                     <img
                       src="./logo-gnota.png"
@@ -355,12 +355,12 @@ export default function DonasiKuitansiView() {
                       className="w-11 h-11 rounded-full object-cover bg-white shrink-0 border border-slate-200"
                     />
                     <div>
-                      <div className="text-[12.5px] font-extrabold text-[#0059a4]">{YAYASAN_INFO.namaResmi}</div>
-                      <div className="text-[9px] text-[#475569]">{YAYASAN_INFO.alamat}</div>
+                      <div className="text-[12.5px] font-extrabold text-[#0E4172]">{YAYASAN_INFO.namaResmi}</div>
+                      <div className="text-[9px] text-[#57534E]">{YAYASAN_INFO.alamat}</div>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[10px] font-bold text-[#0059a4] uppercase">Kuitansi Penerimaan</div>
+                    <div className="text-[10px] font-bold text-[#0E4172] uppercase">Kuitansi Penerimaan</div>
                     <div className="text-[12px] font-extrabold tabular-nums">{selectedDonation.kuitansiNo}</div>
                   </div>
                 </div>
@@ -373,8 +373,8 @@ export default function DonasiKuitansiView() {
                   <span>Verifikasi Keuangan</span><span className="font-bold">: {selectedDonation.verifikasiKeuangan} ({selectedDonation.buktiTransferRef})</span>
                 </div>
 
-                <div className="flex items-end justify-between gap-4 mt-5 pt-4 border-t border-dashed border-[#cbd5e1]">
-                  <div className="border border-[#94a3b8] p-2.5 text-[10px] italic text-[#334155] max-w-[260px]">
+                <div className="flex items-end justify-between gap-4 mt-5 pt-4 border-t border-dashed border-[#DFDBD0]">
+                  <div className="border border-[#A8A29E] p-2.5 text-[10px] italic text-[#292524] max-w-[260px]">
                     &ldquo;Atas nama anak asuh, kami sampaikan penghargaan dan ucapan terima kasih yang tak terhingga untuk pemberian kesempatan kepada mereka.&rdquo;
                   </div>
                   <div className="text-center min-w-[160px]">

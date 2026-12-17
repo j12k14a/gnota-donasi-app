@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   LayoutDashboard,
@@ -18,38 +18,39 @@ import {
   Award,
   Activity,
   ExternalLink,
+  X,
 } from 'lucide-react';
 
 export const MENU_GROUPS = [
   {
-    group: 'RINGKASAN',
+    group: 'Ringkasan',
     items: [
       { id: 'overview', label: 'Dashboard & KPI', icon: LayoutDashboard },
     ],
   },
   {
-    group: 'TIM FUNDRAISING & KEUANGAN',
+    group: 'Fundraising & Keuangan',
     items: [
-      { id: 'master-ota', label: '1. Master OTA / Donatur', icon: Users },
-      { id: 'donasi-kuitansi', label: '2. Donasi, Keuangan & UTK', icon: Receipt },
-      { id: 'surat-liaa', label: '8. Surat LIAA ke OTA', icon: FileCheck2 },
+      { id: 'master-ota', label: 'Master OTA / Donatur', icon: Users },
+      { id: 'donasi-kuitansi', label: 'Donasi, Keuangan & UTK', icon: Receipt },
+      { id: 'surat-liaa', label: 'Surat LIAA ke OTA', icon: FileCheck2 },
     ],
   },
   {
-    group: 'TIM PUSAT DATA & PROGRAM',
+    group: 'Pusat Data & Program',
     items: [
-      { id: 'form-a1-intake', label: '3. Input Form A & A-1', icon: FileSpreadsheet },
+      { id: 'form-a1-intake', label: 'Input Form A & A-1', icon: FileSpreadsheet },
       { id: 'sekolah-roster', label: 'Data Sekolah & Siswa', icon: School },
       { id: 'master-wilayah', label: 'Tabel Master Wilayah', icon: MapPin },
-      { id: 'matching-ota', label: '4. Alokasi OTA & Form MKD', icon: GitCompare },
-      { id: 'memo-ketua', label: '5. Memo Ketua & FPD', icon: FileText },
-      { id: 'monitoring-e2', label: '6–7. Form E-2 & LPJ Blokir', icon: ClipboardCheck },
-      { id: 'history-penyaluran', label: '9. History Penyaluran', icon: History },
-      { id: 'naik-kelas', label: '10. Naik Kelas Juni', icon: GraduationCap },
+      { id: 'matching-ota', label: 'Alokasi OTA & Form MKD', icon: GitCompare },
+      { id: 'memo-ketua', label: 'Memo Ketua & FPD', icon: FileText },
+      { id: 'monitoring-e2', label: 'Form E-2 & LPJ Blokir', icon: ClipboardCheck },
+      { id: 'history-penyaluran', label: 'History Penyaluran', icon: History },
+      { id: 'naik-kelas', label: 'Naik Kelas Juni', icon: GraduationCap },
     ],
   },
   {
-    group: 'KONTROL & SISTEM',
+    group: 'Kontrol & Sistem',
     items: [
       { id: 'rekonsiliasi-5-kantong', label: 'Rekonsiliasi 5 Kantong', icon: Scale },
       { id: 'tarif-ta', label: 'Tarif Tahun Ajaran', icon: Settings },
@@ -59,7 +60,7 @@ export const MENU_GROUPS = [
   },
 ];
 
-export default function DashboardSidebar() {
+export default function DashboardSidebar({ mobileOpen = false, onCloseMobile = () => {} }) {
   const { dashboardTab, navigateTo, buildPageUrl, formE2List, memos, donations } = useApp();
 
   const lateE2Count = formE2List.filter((e) => e.status === 'SLA Terlambat (>30 Hari)').length;
@@ -67,134 +68,210 @@ export default function DashboardSidebar() {
   const pendingMemoCount = memos.filter((m) => m.status === 'Menunggu TTD & Scan').length;
   const pendingFinanceCount = donations.filter((d) => d.verifikasiKeuangan !== 'Terverifikasi Keuangan').length;
 
-  const renderBadge = (id) => {
+  // Kunci scroll halaman latar & dukung tombol Escape saat drawer mobile terbuka
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileOpen, onCloseMobile]);
+
+  const renderBadge = (id, active) => {
     if (id === 'donasi-kuitansi' && pendingFinanceCount > 0) {
-      return <span className="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-[4px] bg-[#b45309] text-white tabular-nums">{pendingFinanceCount}</span>;
+      return (
+        <span
+          className={`ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-[5px] border tabular-nums ${
+            active
+              ? 'bg-[#0E4172] text-white border-[#0E4172]'
+              : 'bg-[#FDF6E9] text-[#9A5B13] border-[#EED3A7]'
+          }`}
+        >
+          {pendingFinanceCount}
+        </span>
+      );
     }
-    if (id === 'monitoring-e2' && (lateE2Count + blockedE2Count) > 0) {
-      return <span className="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-[4px] bg-[#dc2626] text-white tabular-nums">{lateE2Count + blockedE2Count}</span>;
+    if (id === 'monitoring-e2' && lateE2Count + blockedE2Count > 0) {
+      return (
+        <span
+          className={`ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-[5px] border tabular-nums ${
+            active
+              ? 'bg-[#9F2B2B] text-white border-[#9F2B2B]'
+              : 'bg-[#FCF0F0] text-[#9F2B2B] border-[#F0C2C2]'
+          }`}
+        >
+          {lateE2Count + blockedE2Count}
+        </span>
+      );
     }
     if (id === 'memo-ketua' && pendingMemoCount > 0) {
-      return <span className="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-[4px] bg-[#0059a4] text-white tabular-nums">{pendingMemoCount}</span>;
+      return (
+        <span
+          className={`ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-[5px] border tabular-nums ${
+            active
+              ? 'bg-[#0E4172] text-white border-[#0E4172]'
+              : 'bg-[#EEF4FA] text-[#0E4172] border-[#C6DAEC]'
+          }`}
+        >
+          {pendingMemoCount}
+        </span>
+      );
     }
     return null;
   };
 
-  return (
-    <>
-      {/* Mobile Header + Horizontal Scrollable Menu Bar */}
-      <div className="md:hidden bg-[#0059a4] text-white border-b border-[#004580] sticky top-0 z-30">
-        <div className="px-3 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <img
-              src="./logo-gnota.png"
-              alt="Logo GNOTA"
-              className="w-8 h-8 rounded-full object-cover bg-white shrink-0 border border-white/40"
-            />
-            <div className="min-w-0">
-              <div className="font-bold text-[12.5px] leading-tight truncate">GNOTA Internal</div>
-              <div className="text-[10px] text-[#cfe4fc] truncate">10 Langkah SOP Penyaluran</div>
-            </div>
-          </div>
-          <a
-            href={buildPageUrl({ page: 'portal' })}
-            onClick={(e) => {
-              e.preventDefault();
-              navigateTo('public');
-            }}
-            className="text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white px-2.5 py-1.5 rounded-[4px] shrink-0"
-          >
-            Portal Web
-          </a>
-        </div>
-        <nav
-          aria-label="Menu Manajemen GNOTA Mobile"
-          className="flex items-center gap-1.5 px-3 pb-2.5 overflow-x-auto no-scrollbar"
-        >
-          {MENU_GROUPS.flatMap((g) => g.items).map((item) => {
-            const active = dashboardTab === item.id;
-            return (
-              <a
-                key={item.id}
-                href={buildPageUrl({ page: 'dashboard', menu: item.id })}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigateTo('dashboard', item.id);
-                }}
-                className={`px-2.5 py-1 rounded-[4px] text-[11px] font-semibold whitespace-nowrap shrink-0 ${
-                  active ? 'bg-white text-[#0059a4]' : 'bg-white/10 text-blue-50'
-                }`}
-              >
-                {item.label}
-              </a>
-            );
-          })}
-        </nav>
+  const renderSidebarInner = ({ showClose = false } = {}) => (
+    <div className="flex flex-col h-full bg-[#FAF8F3] text-[#1C1917]">
+      {/* Garis Identitas Tipis Yayasan GNOTA (Biru & Emas) */}
+      <div className="h-[3px] w-full flex shrink-0">
+        <div className="flex-1 bg-[#0E4172]" />
+        <div className="w-16 bg-[#C68B16]" />
       </div>
 
-      {/* Desktop Sticky Sidebar */}
-      <aside className="hidden md:flex md:flex-col w-[248px] bg-[#0f172a] text-white shrink-0 sticky top-0 h-screen border-r border-slate-800">
-        <div className="px-4 py-4 border-b border-slate-800 flex items-center gap-2.5">
+      {/* Brand Header */}
+      <div className="px-4 py-3.5 border-b border-[#E6E2D8] flex items-center justify-between gap-2 shrink-0">
+        <a
+          href={buildPageUrl({ page: 'dashboard', menu: 'overview' })}
+          onClick={(e) => {
+            e.preventDefault();
+            navigateTo('dashboard', 'overview');
+            onCloseMobile();
+          }}
+          className="flex items-center gap-2.5 min-w-0 group"
+        >
           <img
             src="./logo-gnota.png"
-            alt="Logo GNOTA"
-            className="w-9 h-9 rounded-full object-cover bg-white shrink-0 border border-blue-200/40"
+            alt="Logo Resmi Yayasan GNOTA"
+            className="w-9 h-9 rounded-full object-cover bg-white shrink-0 border border-[#DFDBD0] shadow-1"
           />
           <div className="min-w-0">
-            <div className="font-bold text-[13.5px] leading-tight tracking-tight">GNOTA Internal</div>
-            <div className="text-[10.5px] text-slate-400">SOP 10 Langkah · Non-PII Sim</div>
-          </div>
-        </div>
-
-        <nav aria-label="Menu Manajemen GNOTA Desktop" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-          {MENU_GROUPS.map((grp) => (
-            <div key={grp.group}>
-              <div className="px-2.5 mb-1.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                {grp.group}
-              </div>
-              <div className="space-y-0.5">
-                {grp.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = dashboardTab === item.id;
-                  return (
-                    <a
-                      key={item.id}
-                      href={buildPageUrl({ page: 'dashboard', menu: item.id })}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigateTo('dashboard', item.id);
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] text-[12px] font-medium transition-colors duration-150 ${
-                        active
-                          ? 'bg-[#0059a4] text-white font-semibold shadow-sm'
-                          : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0 opacity-90" />
-                      <span className="truncate">{item.label}</span>
-                      {renderBadge(item.id)}
-                    </a>
-                  );
-                })}
-              </div>
+            <div className="font-editorial font-semibold text-[16px] leading-tight text-[#1C1917] tracking-[-0.01em] truncate group-hover:text-[#0E4172] transition-colors">
+              Yayasan GNOTA
             </div>
-          ))}
-        </nav>
+            <div className="text-[10.5px] font-medium text-[#78716C] truncate">
+              Portal Internal Penyaluran
+            </div>
+          </div>
+        </a>
 
-        <div className="p-3 border-t border-slate-800">
-          <a
-            href={buildPageUrl({ page: 'portal' })}
-            onClick={(e) => {
-              e.preventDefault();
-              navigateTo('public');
-            }}
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-[6px] bg-slate-800 hover:bg-slate-700 text-slate-200 text-[12px] font-semibold transition-colors"
+        {showClose && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Tutup menu navigasi"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-[7px] text-[#57534E] hover:bg-[#EFECE4] hover:text-[#1C1917] transition-colors shrink-0"
           >
-            <ExternalLink className="w-3.5 h-3.5" />
-            Lihat Portal Publik GNOTA
-          </a>
-        </div>
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Scrollable Navigation (min-h-0 memastikan area scroll tidak pernah bertabrakan dengan footer) */}
+      <nav
+        aria-label={showClose ? 'Menu Manajemen GNOTA Mobile' : 'Menu Manajemen GNOTA Desktop'}
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-4 space-y-5"
+      >
+        {MENU_GROUPS.map((grp) => (
+          <div key={grp.group}>
+            <div className="px-2.5 mb-1.5 text-[10px] font-bold tracking-[0.09em] text-[#8A8377] uppercase">
+              {grp.group}
+            </div>
+            <div className="space-y-0.5">
+              {grp.items.map((item) => {
+                const Icon = item.icon;
+                const active = dashboardTab === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    href={buildPageUrl({ page: 'dashboard', menu: item.id })}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateTo('dashboard', item.id);
+                      onCloseMobile();
+                    }}
+                    aria-current={active ? 'page' : undefined}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[7px] text-[12.5px] transition-colors duration-150 ${
+                      active
+                        ? 'bg-[#EEF4FA] text-[#0E4172] font-semibold'
+                        : 'text-[#44403C] font-medium hover:bg-[#EFECE4] hover:text-[#1C1917]'
+                    }`}
+                  >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#0E4172]"
+                      />
+                    )}
+                    <Icon
+                      className={`w-4 h-4 shrink-0 transition-colors ${
+                        active
+                          ? 'text-[#0E4172]'
+                          : 'text-[#78716C] group-hover:text-[#0E4172]'
+                      }`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                    {renderBadge(item.id, active)}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Fixed Bottom Portal Link */}
+      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#E6E2D8] bg-[#F4F1EA] shrink-0">
+        <a
+          href={buildPageUrl({ page: 'portal' })}
+          onClick={(e) => {
+            e.preventDefault();
+            navigateTo('public');
+            onCloseMobile();
+          }}
+          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-[7px] bg-white border border-[#DFDBD0] hover:border-[#0E4172]/40 hover:bg-[#EEF4FA] text-[#1C1917] hover:text-[#0E4172] text-[12px] font-semibold transition-colors shadow-1"
+        >
+          <ExternalLink className="w-3.5 h-3.5" />
+          <span>Lihat Portal Publik GNOTA</span>
+        </a>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Fixed Full-Height Sidebar (tidak pernah mengangkat saat scroll) */}
+      <aside
+        aria-label="Navigasi Utama GNOTA"
+        className="hidden lg:block fixed inset-y-0 left-0 z-30 w-[260px] h-[100dvh] border-r border-[#E6E2D8]"
+      >
+        {renderSidebarInner({ showClose: false })}
       </aside>
+
+      {/* Mobile & Tablet Off-Canvas Drawer */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigasi GNOTA Internal"
+        >
+          <div
+            className="fixed inset-0 bg-[#1C1917]/45 backdrop-blur-[2px] transition-opacity"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <aside className="relative z-10 w-[288px] max-w-[85vw] h-[100dvh] border-r border-[#E6E2D8] shadow-2">
+            {renderSidebarInner({ showClose: true })}
+          </aside>
+        </div>
+      )}
     </>
   );
 }

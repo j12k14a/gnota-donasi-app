@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from './context/AppContext';
 import PortalView from './components/portal/PortalView';
 import DashboardSidebar from './components/dashboard/DashboardSidebar';
@@ -21,6 +21,11 @@ import { CheckCircle2, Info, AlertTriangle } from 'lucide-react';
 
 export default function App() {
   const { currentView, dashboardTab, toast } = useApp();
+  const [mobileNavState, setMobileNavState] = useState({ open: false, routeKey: '' });
+  const currentRouteKey = `${currentView}:${dashboardTab}`;
+  const mobileNavOpen = mobileNavState.open && mobileNavState.routeKey === currentRouteKey;
+  const openMobileNav = () => setMobileNavState({ open: true, routeKey: currentRouteKey });
+  const closeMobileNav = () => setMobileNavState({ open: false, routeKey: '' });
 
   const renderDashboardContent = () => {
     switch (dashboardTab) {
@@ -62,10 +67,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-[#1e293b] font-sans antialiased">
+    <div className="min-h-[100dvh] bg-[#F6F5F0] text-[#1C1917] font-sans antialiased">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-[#0059a4] focus:text-white focus:px-3 focus:py-1.5 focus:rounded-[4px] focus:text-[12px] focus:font-bold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-[#0E4172] focus:text-white focus:px-3 focus:py-1.5 focus:rounded-[6px] focus:text-[12px] focus:font-bold"
       >
         Langsung ke konten utama
       </a>
@@ -75,11 +80,17 @@ export default function App() {
           <PortalView />
         </div>
       ) : (
-        <div className="min-h-screen flex flex-col md:flex-row bg-[#f8fafc] overflow-x-hidden">
-          <DashboardSidebar />
-          <div className="flex-1 flex flex-col min-w-0">
-            <TopContextBar />
-            <main id="main-content" className="flex-1 p-3 sm:p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
+        <div className="min-h-[100dvh] bg-[#F6F5F0]">
+          <DashboardSidebar
+            mobileOpen={mobileNavOpen}
+            onCloseMobile={closeMobileNav}
+          />
+          <div className="lg:pl-[260px] min-h-[100dvh] flex flex-col min-w-0">
+            <TopContextBar onOpenMobileNav={openMobileNav} />
+            <main
+              id="main-content"
+              className="flex-1 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-7 max-w-[1400px] w-full mx-auto pb-[max(2rem,env(safe-area-inset-bottom))]"
+            >
               {renderDashboardContent()}
             </main>
           </div>
@@ -90,14 +101,14 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 right-4 left-4 sm:left-auto z-50 bg-[#1e293b] text-white px-4 py-2.5 rounded-[8px] shadow-2 text-[12px] font-semibold flex items-center gap-2 border border-[#334155] max-w-md"
+          className="fixed bottom-4 right-4 left-4 sm:left-auto z-50 bg-[#1C1917] text-[#FAF8F3] px-4 py-2.5 rounded-[8px] shadow-2 text-[12px] font-semibold flex items-center gap-2.5 border border-[#34302C] max-w-md mb-[env(safe-area-inset-bottom)]"
         >
           {toast.tone === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#4ade80] shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#6EE7B7] shrink-0" />
           ) : toast.tone === 'warning' ? (
-            <AlertTriangle className="w-4 h-4 text-[#facc15] shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#FCD34D] shrink-0" />
           ) : (
-            <Info className="w-4 h-4 text-[#7cc3fd] shrink-0" />
+            <Info className="w-4 h-4 text-[#93C5FD] shrink-0" />
           )}
           <span>{toast.message}</span>
         </div>

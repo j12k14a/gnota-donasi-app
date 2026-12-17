@@ -32,11 +32,11 @@ export default function MemoKetuaManager() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-bold text-[#1e293b]">
-            Langkah 5 — Cetak Form MKD, Memorandum Ketua &amp; FPD Keuangan
+          <h1 className="font-editorial text-[22px] sm:text-[25px] font-semibold text-[#1C1917] leading-tight">
+            Form MKD, Memorandum Ketua &amp; FPD Keuangan
           </h1>
-          <p className="text-[12px] text-[#64748b]">
-            Formulir MKD menjadi dasar pembuatan Memo Ketua &amp; FPD (Form Pengajuan Dana) ke Keuangan. Jika disetujui, lanjut cetak Form E-2 di Langkah 6.
+          <p className="text-[12.5px] text-[#57534E] mt-0.5">
+            Formulir MKD menjadi dasar pembuatan Memo Ketua &amp; FPD (Form Pengajuan Dana) ke Keuangan. Jika disetujui, lanjut cetak Form E-2.
           </p>
         </div>
         <GnotaButton
@@ -48,11 +48,11 @@ export default function MemoKetuaManager() {
         </GnotaButton>
       </div>
 
-      <div className="bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
+      <div className="bg-white border border-[#E6E2D8] rounded-[8px] shadow-1 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
-              <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#64748b] text-[11px] font-bold">
+              <tr className="bg-[#FAF8F3] border-b border-[#ECE8DF] text-[#78716C] text-[11px] font-bold">
                 <th className="py-2.5 px-4">No. Memo, MKD &amp; FPD</th>
                 <th className="py-2.5 px-4">Sumber OTA &amp; Sekolah Tujuan</th>
                 <th className="py-2.5 px-4 text-right">Volume &amp; Nilai FPD</th>
@@ -60,25 +60,25 @@ export default function MemoKetuaManager() {
                 <th className="py-2.5 px-4 text-right">Cetak &amp; Kelola</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e2e8f0]">
+            <tbody className="divide-y divide-[#ECE8DF]">
               {memos.map((m) => (
-                <tr key={m.id} className="hover:bg-[#f0f7ff]/40">
+                <tr key={m.id} className="hover:bg-[#EEF4FA]/40">
                   <td className="py-3 px-4 tabular-nums">
-                    <div className="font-bold text-[#0059a4]">{m.memoNo}</div>
-                    <div className="text-[10.5px] text-[#475569]">FPD: {m.fpdNo || 'FPD/-'}</div>
-                    <div className="text-[10.5px] text-[#64748b]">MKD: {m.mkdNo || 'MKD/-'}</div>
+                    <div className="font-bold text-[#0E4172]">{m.memoNo}</div>
+                    <div className="text-[10.5px] text-[#57534E]">FPD: {m.fpdNo || 'FPD/-'}</div>
+                    <div className="text-[10.5px] text-[#78716C]">MKD: {m.mkdNo || 'MKD/-'}</div>
                   </td>
                   <td className="py-3 px-4">
-                    <div className="font-bold text-[#1e293b]">{m.schoolNama}</div>
-                    <div className="text-[11px] text-[#64748b]">
+                    <div className="font-bold text-[#1C1917]">{m.schoolNama}</div>
+                    <div className="text-[11px] text-[#78716C]">
                       OTA: {m.donorNama} ({m.kodeAlokasi})
                     </div>
                   </td>
                   <td className="py-3 px-4 text-right tabular-nums">
-                    <div className="font-extrabold text-[#1e293b]">
+                    <div className="font-extrabold text-[#1C1917]">
                       {formatRupiah((m.netAidAmount || 0) + (m.opsFeeAmount || 0))}
                     </div>
-                    <div className="text-[11px] text-[#64748b]">
+                    <div className="text-[11px] text-[#78716C]">
                       {m.studentCount} AA ({m.tier}) · Ops {formatRupiah(m.opsFeeAmount || 0)}
                     </div>
                   </td>
@@ -95,8 +95,8 @@ export default function MemoKetuaManager() {
                       >
                         {m.status}
                       </StatusBadge>
-                      <span className="text-[10.5px] text-[#64748b]">FPD: {m.fpdStatus || 'Diajukan'}</span>
-                      {m.bankRef && <span className="text-[10px] text-[#15803d] tabular-nums">{m.bankRef}</span>}
+                      <span className="text-[10.5px] text-[#78716C]">FPD: {m.fpdStatus || 'Diajukan'}</span>
+                      {m.bankRef && <span className="text-[10px] text-[#166534] tabular-nums">{m.bankRef}</span>}
                     </div>
                   </td>
                   <td className="py-3 px-4 text-right">

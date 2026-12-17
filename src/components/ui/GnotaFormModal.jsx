@@ -99,7 +99,7 @@ export default function GnotaFormModal({
 
   return ReactDOM.createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[1px] flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[#1C1917]/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !isPaused) {
           requestClose();
@@ -111,10 +111,10 @@ export default function GnotaFormModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="gnota-modal-title"
-        className={`bg-white border border-[#e5e7eb] rounded-[12px] shadow-2 w-full ${maxWidthClass} max-h-[92vh] flex flex-col overflow-hidden transition-all duration-150`}
+        className={`bg-white border border-[#E6E2D8] rounded-[12px] shadow-2 w-full ${maxWidthClass} max-h-[92dvh] flex flex-col overflow-hidden transition-all duration-150`}
       >
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-[#e5e7eb] flex items-start justify-between gap-4 bg-white">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#E6E2D8] flex items-start justify-between gap-4 bg-[#FAF8F3]">
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               {mode === 'edit' ? (
@@ -122,31 +122,31 @@ export default function GnotaFormModal({
               ) : (
                 <StatusBadge status="info">INPUT DATA BARU</StatusBadge>
               )}
-              <span className="text-[11px] font-semibold text-[#64748b] tabular-nums">
-                Langkah {step} dari 2 · {step === 1 ? 'Pengisian & Validasi SOP' : 'Konfirmasi Terakhir Sebelum Simpan'}
+              <span className="text-[11px] font-semibold text-[#57534E] tabular-nums">
+                Tahap {step} dari 2 · {step === 1 ? 'Pengisian & Validasi SOP' : 'Konfirmasi Terakhir Sebelum Simpan'}
               </span>
             </div>
-            <h2 id="gnota-modal-title" className="text-[16px] font-bold text-[#1e293b] truncate">
+            <h2 id="gnota-modal-title" className="text-[15px] sm:text-[16px] font-bold text-[#1C1917] truncate">
               {title}
             </h2>
-            {subtitle && <p className="text-[12px] text-[#64748b]">{subtitle}</p>}
+            {subtitle && <p className="text-[12px] text-[#57534E]">{subtitle}</p>}
           </div>
 
           <button
             type="button"
             onClick={requestClose}
             aria-label="Tutup formulir"
-            className="p-1.5 rounded-[4px] text-[#64748b] hover:bg-[#f0f7ff] hover:text-[#1e293b] transition-colors duration-150"
+            className="p-1.5 rounded-[6px] text-[#57534E] hover:bg-[#ECE8DF] hover:text-[#1C1917] transition-colors duration-150"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Dirty-State Exit Guard Banner (Refinement #2) */}
+        {/* Dirty-State Exit Guard Banner */}
         {exitConfirmOpen && (
           <div
             role="alert"
-            className="px-6 py-3 bg-[#fef3c7] border-b border-[#fde68a] flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#b45309]"
+            className="px-4 sm:px-6 py-3 bg-[#FDF6E9] border-b border-[#EED3A7] flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#9A5B13]"
           >
             <div className="flex items-center gap-2 font-semibold">
               <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -164,7 +164,7 @@ export default function GnotaFormModal({
         )}
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4 text-[12px]">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-4 text-[12px]">
           {step === 1 ? (
             <>
               {validationBanner}
@@ -172,7 +172,7 @@ export default function GnotaFormModal({
             </>
           ) : (
             <div className="space-y-4">
-              <div className="p-3 rounded-[8px] bg-[#f0f7ff] border border-[#b9dffe] text-[#0059a4] flex items-center gap-2 font-semibold">
+              <div className="p-3 rounded-[8px] bg-[#EEF4FA] border border-[#C6DAEC] text-[#0E4172] flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>
                   Konfirmasi Terakhir Sebelum Simpan — Periksa dampak anggaran 5 kantong &amp; jejak perubahan di bawah ini.
@@ -181,8 +181,8 @@ export default function GnotaFormModal({
 
               {/* Financial & Quota Impact Summary */}
               {impactSummary && (
-                <div className="bg-[#f8fafc] border border-[#e5e7eb] rounded-[8px] p-4 space-y-2">
-                  <div className="text-[12px] font-bold text-[#1e293b] border-b border-[#e2e8f0] pb-1.5">
+                <div className="bg-[#FAF8F3] border border-[#E6E2D8] rounded-[8px] p-4 space-y-2">
+                  <div className="text-[12px] font-bold text-[#1C1917] border-b border-[#E6E2D8] pb-1.5">
                     Ringkasan Dampak Kuota &amp; Keuangan (5 Kantong Dana)
                   </div>
                   {impactSummary}
@@ -191,46 +191,48 @@ export default function GnotaFormModal({
 
               {/* Before vs. After Change Diff Table (Edit Mode) */}
               {mode === 'edit' && (
-                <div className="bg-white border border-[#e5e7eb] rounded-[8px] overflow-hidden">
-                  <div className="px-4 py-2.5 bg-[#f8fafc] border-b border-[#e5e7eb] text-[12px] font-bold text-[#1e293b]">
+                <div className="bg-white border border-[#E6E2D8] rounded-[8px] overflow-hidden">
+                  <div className="px-4 py-2.5 bg-[#FAF8F3] border-b border-[#E6E2D8] text-[12px] font-bold text-[#1C1917]">
                     Tabel Perbandingan Perubahan (Before vs. After Audit Diff)
                   </div>
                   {diffRows.length === 0 ? (
-                    <div className="p-4 text-[12px] text-[#64748b]">
+                    <div className="p-4 text-[12px] text-[#57534E]">
                       Tidak ada perubahan nilai field dibandingkan data awal.
                     </div>
                   ) : (
-                    <table className="w-full text-left border-collapse text-[12px]">
-                      <thead>
-                        <tr className="border-b border-[#e2e8f0] text-[#64748b] bg-[#f8fafc]">
-                          <th className="py-2 px-3 font-semibold">Nama Field</th>
-                          <th className="py-2 px-3 font-semibold">Nilai Lama (Before)</th>
-                          <th className="py-2 px-3 font-semibold">Nilai Baru (After)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#e2e8f0] tabular-nums">
-                        {diffRows.map((d) => (
-                          <tr key={d.key}>
-                            <td className="py-2 px-3 font-semibold text-[#1e293b]">{d.label}</td>
-                            <td className="py-2 px-3 text-[#64748b]">{d.oldValue}</td>
-                            <td className="py-2 px-3 font-semibold text-[#15803d]">{d.newValue}</td>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-[12px]">
+                        <thead>
+                          <tr className="border-b border-[#E6E2D8] text-[#57534E] bg-[#FAF8F3]">
+                            <th className="py-2 px-3 font-semibold">Nama Field</th>
+                            <th className="py-2 px-3 font-semibold">Nilai Lama (Before)</th>
+                            <th className="py-2 px-3 font-semibold">Nilai Baru (After)</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-[#ECE8DF] tabular-nums">
+                          {diffRows.map((d) => (
+                            <tr key={d.key}>
+                              <td className="py-2 px-3 font-semibold text-[#1C1917]">{d.label}</td>
+                              <td className="py-2 px-3 text-[#57534E]">{d.oldValue}</td>
+                              <td className="py-2 px-3 font-semibold text-[#166534]">{d.newValue}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
                 </div>
               )}
 
               {/* Mandatory SOP Compliance Checkbox */}
-              <label className="flex items-start gap-2.5 p-3.5 rounded-[8px] bg-[#f8fafc] border border-[#e2e8f0] cursor-pointer hover:border-[#7cc3fd] transition-colors duration-150">
+              <label className="flex items-start gap-2.5 p-3.5 rounded-[8px] bg-[#FAF8F3] border border-[#E6E2D8] cursor-pointer hover:border-[#0E4172]/50 transition-colors duration-150">
                 <input
                   type="checkbox"
                   checked={sopChecked}
                   onChange={(e) => setSopChecked(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-[#0059a4]"
+                  className="mt-0.5 w-4 h-4 accent-[#0E4172]"
                 />
-                <span className="text-[12px] font-semibold text-[#1e293b] leading-relaxed">
+                <span className="text-[12px] font-semibold text-[#1C1917] leading-relaxed">
                   Saya menyatakan data input/perubahan dan dokumen fisik pendukung telah diverifikasi sesuai SOP Yayasan GNOTA.
                 </span>
               </label>
@@ -239,7 +241,7 @@ export default function GnotaFormModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3.5 border-t border-[#e5e7eb] bg-[#f8fafc] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 border-t border-[#E6E2D8] bg-[#FAF8F3] flex items-center justify-between gap-3">
           {step === 1 ? (
             <>
               <GnotaButton variant="secondary" size="md" onClick={requestClose}>
@@ -305,7 +307,7 @@ export function NestedRowModal({ isOpen, title, onClose, onSave, children }) {
 
   return ReactDOM.createPortal(
     <div
-      className="fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] bg-[#1C1917]/55 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -315,21 +317,21 @@ export function NestedRowModal({ isOpen, title, onClose, onSave, children }) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="bg-white border border-[#e5e7eb] rounded-[12px] shadow-2 max-w-lg w-full p-5 space-y-4 text-[12px]"
+        className="bg-white border border-[#E6E2D8] rounded-[12px] shadow-2 max-w-lg w-full p-5 space-y-4 text-[12px]"
       >
-        <div className="flex items-center justify-between border-b border-[#e5e7eb] pb-3">
-          <h3 className="text-[14px] font-bold text-[#1e293b]">{title}</h3>
+        <div className="flex items-center justify-between border-b border-[#E6E2D8] pb-3">
+          <h3 className="text-[14px] font-bold text-[#1C1917]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup sub-modal"
-            className="p-1 text-[#64748b] hover:bg-[#f0f7ff] rounded-[4px]"
+            className="p-1 text-[#57534E] hover:bg-[#F2EFE8] rounded-[6px]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="space-y-3">{children}</div>
-        <div className="flex justify-end gap-2 pt-2 border-t border-[#e5e7eb]">
+        <div className="flex justify-end gap-2 pt-2 border-t border-[#E6E2D8]">
           <GnotaButton variant="secondary" size="sm" onClick={onClose}>
             Batal
           </GnotaButton>

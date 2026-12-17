@@ -166,7 +166,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
       <GnotaFormModal
         isOpen={isOpen}
         mode={mode}
-        title={mode === 'edit' ? `Edit Sekolah & Form A-1 — ${form.nama}` : 'Langkah 3 — Input Sekolah & Calon Anak Asuh (Form A / A-1)'}
+        title={mode === 'edit' ? `Edit Sekolah & Form A-1 — ${form.nama}` : 'Input Sekolah & Calon Anak Asuh (Form A / A-1)'}
         subtitle="Tim Pusat Data memilih Wilayah dari Master Wilayah tetap dan menginput biodata siswa Form A-1 (Tanggal Lahir, Nama Ayah/Ibu, Pekerjaan, Kelas)."
         isDirty={isDirty}
         isPaused={Boolean(editingStudent)}
@@ -177,27 +177,27 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
         impactSummary={
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
             <div>
-              <div className="text-[#64748b]">Sekolah &amp; Master Wilayah</div>
-              <div className="font-bold text-[#1e293b]">{form.nama} ({form.npsn})</div>
-              <div className="text-[11px] text-[#0059a4]">
+              <div className="text-[#78716C]">Sekolah &amp; Master Wilayah</div>
+              <div className="font-bold text-[#1C1917]">{form.nama} ({form.npsn})</div>
+              <div className="text-[11px] text-[#0E4172]">
                 Kec. {wilayahNames.kecamatan}, {wilayahNames.kabupaten}, {wilayahNames.provinsi}
               </div>
             </div>
             <div>
-              <div className="text-[#64748b]">Agregasi Otomatis Form A</div>
-              <div className="font-bold text-[#15803d] tabular-nums">
+              <div className="text-[#78716C]">Agregasi Otomatis Form A</div>
+              <div className="font-bold text-[#166534] tabular-nums">
                 {summary.eligibleCount} Lolos SOP / {summary.totalSubmitted} Diusulkan
               </div>
             </div>
             <div>
-              <div className="text-[#64748b]">Kebutuhan Dana Form A</div>
-              <div className="font-bold text-[#0059a4] tabular-nums">{formatRupiah(summary.grossTotal)}</div>
+              <div className="text-[#78716C]">Kebutuhan Dana Form A</div>
+              <div className="font-bold text-[#0E4172] tabular-nums">{formatRupiah(summary.grossTotal)}</div>
             </div>
           </div>
         }
       >
         {form.isBlacklisted && (
-          <div className="p-3 bg-[#fef2f2] border border-[#fecaca] rounded-[6px] text-[#991b1b] text-[12px] flex items-start gap-2">
+          <div className="p-3 bg-[#FCF0F0] border border-[#F0C2C2] rounded-[6px] text-[#9F2B2B] text-[12px] flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <div>
               <div className="font-bold">Sekolah Diblokir SOP (Form E-2 Tidak Kembali)</div>
@@ -222,11 +222,11 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
             placeholder="SDN / SMPN / SMAN ..."
           />
           <div>
-            <label className="block font-semibold text-[#1e293b] mb-1">Jenjang Pendidikan</label>
+            <label className="block font-semibold text-[#1C1917] mb-1">Jenjang Pendidikan</label>
             <select
               value={form.jenjang}
               onChange={(e) => setForm({ ...form, jenjang: e.target.value })}
-              className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
+              className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white"
             >
               <option value="SD">SD / MI (Kelas 1–6)</option>
               <option value="SMP">SMP / MTs (Kelas 1–3)</option>
@@ -236,16 +236,16 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
         </div>
 
         {/* MASTER WILAYAH FIXED DROPDOWN */}
-        <div className="p-3 bg-[#f0f7ff] border border-[#bfdbfe] rounded-[6px] space-y-2.5">
+        <div className="p-3 bg-[#EEF4FA] border border-[#C6DAEC] rounded-[6px] space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11.5px] font-bold text-[#0059a4]">
+            <span className="text-[11.5px] font-bold text-[#0E4172]">
               Lokasi Administratif (Wajib Pilih dari Tabel Master Wilayah Tetap)
             </span>
             {wilayahNames.is3T && <StatusBadge status="warning">Wilayah Prioritas 3T</StatusBadge>}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-[#1e293b] mb-1">Provinsi (Dati I)</label>
+              <label className="block text-[11px] font-semibold text-[#1C1917] mb-1">Provinsi (Dati I)</label>
               <select
                 value={form.provinceId}
                 onChange={(e) => {
@@ -255,7 +255,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                   const firstDist = getDistrictsByRegency(firstReg)[0]?.id || '';
                   setForm({ ...form, provinceId: nextProv, regencyId: firstReg, districtId: firstDist });
                 }}
-                className="w-full px-2 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white text-[12px]"
+                className="w-full px-2 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white text-[12px]"
               >
                 {MASTER_PROVINCES.map((p) => (
                   <option key={p.id} value={p.id}>{p.nama}</option>
@@ -263,7 +263,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#1e293b] mb-1">Kabupaten / Kota (Dati II)</label>
+              <label className="block text-[11px] font-semibold text-[#1C1917] mb-1">Kabupaten / Kota (Dati II)</label>
               <select
                 value={form.regencyId}
                 onChange={(e) => {
@@ -271,7 +271,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                   const firstDist = getDistrictsByRegency(nextReg)[0]?.id || '';
                   setForm({ ...form, regencyId: nextReg, districtId: firstDist });
                 }}
-                className="w-full px-2 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white text-[12px]"
+                className="w-full px-2 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white text-[12px]"
               >
                 {regencies.map((r) => (
                   <option key={r.id} value={r.id}>{r.nama}</option>
@@ -279,11 +279,11 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#1e293b] mb-1">Kecamatan</label>
+              <label className="block text-[11px] font-semibold text-[#1C1917] mb-1">Kecamatan</label>
               <select
                 value={form.districtId}
                 onChange={(e) => setForm({ ...form, districtId: e.target.value })}
-                className="w-full px-2 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white text-[12px]"
+                className="w-full px-2 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white text-[12px]"
               >
                 {districts.map((d) => (
                   <option key={d.id} value={d.id}>{d.nama}</option>
@@ -328,7 +328,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
             onChange={(e) => setForm({ ...form, rekening: e.target.value })}
             tabular
           />
-          <label className="flex items-center gap-2 text-[11.5px] font-semibold text-[#1e293b] pb-2 cursor-pointer">
+          <label className="flex items-center gap-2 text-[11.5px] font-semibold text-[#1C1917] pb-2 cursor-pointer">
             <input
               type="checkbox"
               checked={form.muslimOnlyEligible}
@@ -339,9 +339,9 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
         </div>
 
         {/* Daftar Siswa Form A-1 */}
-        <div className="border border-[#e5e7eb] rounded-[6px] overflow-hidden">
-          <div className="px-3 py-2 bg-[#f8fafc] border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-[#1e293b] text-[12px]">
+        <div className="border border-[#E6E2D8] rounded-[6px] overflow-hidden">
+          <div className="px-3 py-2 bg-[#FAF8F3] border-b border-[#E6E2D8] flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold text-[#1C1917] text-[12px]">
               Daftar Siswa Form A-1 ({form.studentRows.length} siswa · {summary.eligibleCount} lolos SOP)
             </span>
             <GnotaButton
@@ -378,7 +378,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
           <div className="overflow-x-auto max-h-56">
             <table className="w-full text-left border-collapse text-[11px]">
               <thead>
-                <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#64748b] font-bold">
+                <tr className="bg-[#FAF8F3] border-b border-[#ECE8DF] text-[#78716C] font-bold">
                   <th className="py-1.5 px-2.5">Nama Anak</th>
                   <th className="py-1.5 px-2.5">Kelas &amp; Usia</th>
                   <th className="py-1.5 px-2.5">Orang Tua</th>
@@ -386,17 +386,17 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                   <th className="py-1.5 px-2.5 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e2e8f0]">
+              <tbody className="divide-y divide-[#ECE8DF]">
                 {form.studentRows.map((st) => {
                   const check = validateStudentRow(st, form.studentRows, form.jenjang, tahunAjaran, form.isBlacklisted);
                   return (
                     <tr key={st.id}>
                       <td className="py-1.5 px-2.5">
-                        <div className="font-bold text-[#1e293b]">{st.nama}</div>
-                        <div className="text-[10px] text-[#64748b] tabular-nums">NISN: {st.nisn} · Lhr: {st.tglLahir || '—'}</div>
+                        <div className="font-bold text-[#1C1917]">{st.nama}</div>
+                        <div className="text-[10px] text-[#78716C] tabular-nums">NISN: {st.nisn} · Lhr: {st.tglLahir || '—'}</div>
                       </td>
                       <td className="py-1.5 px-2.5 tabular-nums">{st.kelas} · {st.usia} thn ({st.gender})</td>
-                      <td className="py-1.5 px-2.5 text-[#475569]">
+                      <td className="py-1.5 px-2.5 text-[#57534E]">
                         Ayah: {st.namaAyah || '—'} ({st.isAlm ? 'Almarhum' : st.pekerjaanOrtu}) · Ibu: {st.namaIbu || '—'}
                       </td>
                       <td className="py-1.5 px-2.5">
@@ -405,7 +405,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                         </StatusBadge>
                       </td>
                       <td className="py-1.5 px-2.5 text-right whitespace-nowrap">
-                        <button type="button" onClick={() => setEditingStudent({ ...st, isNew: false })} className="text-[#0059a4] p-1">
+                        <button type="button" onClick={() => setEditingStudent({ ...st, isNew: false })} className="text-[#0E4172] p-1">
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
                         <button
@@ -416,7 +416,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                               studentRows: prev.studentRows.filter((r) => r.id !== st.id),
                             }))
                           }
-                          className="text-[#dc2626] p-1"
+                          className="text-[#9F2B2B] p-1"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -464,7 +464,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                 <select
                   value={editingStudent.kelas}
                   onChange={(e) => setEditingStudent({ ...editingStudent, kelas: e.target.value })}
-                  className="w-full px-2 py-1.5 border border-[#e2e8f0] rounded-[4px]"
+                  className="w-full px-2 py-1.5 border border-[#ECE8DF] rounded-[4px]"
                 >
                   {getClassOptions(form.jenjang).map((k) => (
                     <option key={k} value={k}>{k}</option>
@@ -490,7 +490,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                   <select
                     value={editingStudent.gender}
                     onChange={(e) => setEditingStudent({ ...editingStudent, gender: e.target.value })}
-                    className="px-1 py-1.5 border border-[#e2e8f0] rounded-[4px]"
+                    className="px-1 py-1.5 border border-[#ECE8DF] rounded-[4px]"
                   >
                     <option value="L">L</option>
                     <option value="P">P</option>
@@ -498,7 +498,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                   <select
                     value={editingStudent.agama}
                     onChange={(e) => setEditingStudent({ ...editingStudent, agama: e.target.value })}
-                    className="px-1 py-1.5 border border-[#e2e8f0] rounded-[4px]"
+                    className="px-1 py-1.5 border border-[#ECE8DF] rounded-[4px]"
                   >
                     <option value="Islam">Islam</option>
                     <option value="Kristen">Kristen</option>
@@ -549,7 +549,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                 />
                 Ayah Almarhum (Yatim)
               </label>
-              <label className="flex items-center gap-1.5 font-semibold text-[#dc2626] cursor-pointer">
+              <label className="flex items-center gap-1.5 font-semibold text-[#9F2B2B] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={Boolean(editingStudent.hasPipPkh)}

@@ -128,16 +128,16 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
         impactSummary={
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
             <div>
-              <div className="text-[#64748b]">ID &amp; Kode Alokasi</div>
-              <div className="font-bold text-[#0059a4] tabular-nums">{form.canonicalId} · {form.kodeAlokasi || '—'}</div>
+              <div className="text-[#78716C]">ID &amp; Kode Alokasi</div>
+              <div className="font-bold text-[#0E4172] tabular-nums">{form.canonicalId} · {form.kodeAlokasi || '—'}</div>
             </div>
             <div>
-              <div className="text-[#64748b]">Nama &amp; Kategori</div>
-              <div className="font-bold text-[#1e293b]">{form.nama || '—'} ({form.kategori})</div>
+              <div className="text-[#78716C]">Nama &amp; Kategori</div>
+              <div className="font-bold text-[#1C1917]">{form.nama || '—'} ({form.kategori})</div>
             </div>
             <div>
-              <div className="text-[#64748b]">Kontak &amp; Alamat</div>
-              <div className="font-medium text-[#1e293b]">{form.telepon} · {form.email}</div>
+              <div className="text-[#78716C]">Kontak &amp; Alamat</div>
+              <div className="font-medium text-[#1C1917]">{form.telepon} · {form.email}</div>
             </div>
           </div>
         }
@@ -145,13 +145,13 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <GnotaInput label="Canonical Donor ID" value={form.canonicalId} disabled tabular />
           <div>
-            <label className="block font-semibold text-[#1e293b] mb-1">
+            <label className="block font-semibold text-[#1C1917] mb-1">
               Kategori Donatur / OTA <ModifiedTag visible={form.kategori !== initialSnap.kategori} />
             </label>
             <select
               value={form.kategori}
               onChange={(e) => handleCategoryChange(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
+              className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white"
             >
               <option value="INDIVIDU">OTA Perorangan (Individu)</option>
               <option value="CSR_LANGSUNG">OTA Perusahaan / Badan (CSR Langsung)</option>
@@ -213,9 +213,9 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
         />
 
         {form.kategori === 'PAYROLL_UMBRELLA' && (
-          <div className="border border-[#e5e7eb] rounded-[8px] overflow-hidden">
-            <div className="px-3 py-2 bg-[#f8fafc] border-b border-[#e5e7eb] flex items-center justify-between">
-              <span className="font-bold text-[#1e293b]">Sub-Pool Karyawan Kolektif (REGULER / RESIGN / 10_UP)</span>
+          <div className="border border-[#E6E2D8] rounded-[8px] overflow-hidden">
+            <div className="px-3 py-2 bg-[#FAF8F3] border-b border-[#E6E2D8] flex items-center justify-between">
+              <span className="font-bold text-[#1C1917]">Sub-Pool Karyawan Kolektif (REGULER / RESIGN / 10_UP)</span>
               <GnotaButton
                 size="xs"
                 variant="secondary"
@@ -236,17 +236,17 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
             </div>
             <div className="p-2 text-[11px]">
               {form.employees.length === 0 ? (
-                <div className="text-[#64748b] p-2">Belum ada sub-pool terdaftar (opsional).</div>
+                <div className="text-[#78716C] p-2">Belum ada sub-pool terdaftar (opsional).</div>
               ) : (
                 <table className="w-full text-left border-collapse">
-                  <tbody className="divide-y divide-[#e2e8f0]">
+                  <tbody className="divide-y divide-[#ECE8DF]">
                     {form.employees.map((e) => (
                       <tr key={e.id}>
                         <td className="py-1.5 px-2 font-medium">{e.nama}</td>
                         <td className="py-1.5 px-2"><StatusBadge status="info">{e.subPool}</StatusBadge></td>
                         <td className="py-1.5 px-2 text-right tabular-nums font-bold">{formatRupiah(e.nominal)}</td>
                         <td className="py-1.5 px-2 text-right">
-                          <button type="button" onClick={() => setEditingEmp({ ...e, isNew: false })} className="text-[#0059a4] p-1">
+                          <button type="button" onClick={() => setEditingEmp({ ...e, isNew: false })} className="text-[#0E4172] p-1">
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                         </td>
@@ -286,7 +286,7 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
                 <select
                   value={editingEmp.subPool}
                   onChange={(e) => setEditingEmp({ ...editingEmp, subPool: e.target.value })}
-                  className="w-full px-2 py-1.5 border border-[#e2e8f0] rounded-[4px]"
+                  className="w-full px-2 py-1.5 border border-[#ECE8DF] rounded-[4px]"
                 >
                   <option value="REGULER">REGULER</option>
                   <option value="RESIGN">RESIGN</option>

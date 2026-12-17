@@ -237,9 +237,9 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4">
-      <div className="bg-white rounded-[12px] shadow-2xl border border-[#e5e7eb] w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="bg-white rounded-[12px] shadow-2xl border border-[#E6E2D8] w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="bg-[#0059a4] text-white px-4 sm:px-6 py-4 flex items-start justify-between gap-3 shrink-0">
+        <div className="bg-[#0E4172] text-white px-4 sm:px-6 py-4 flex items-start justify-between gap-3 shrink-0">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-bold text-[#cfe4fc] uppercase">
               <HeartHandshake className="w-3.5 h-3.5 text-[#facc15]" />
@@ -279,7 +279,7 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
           {step === 1 && (
             <>
               <div>
-                <label className="block font-bold text-[#1e293b] mb-1.5">Pilih Jenjang Anak Asuh ({tahunAjaran})</label>
+                <label className="block font-bold text-[#1C1917] mb-1.5">Pilih Jenjang Anak Asuh ({tahunAjaran})</label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
                     { id: 'SD', desc: 'Rp 250rb / siswa' },
@@ -292,12 +292,12 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
                       onClick={() => handleTierChange(item.id)}
                       className={`p-3 rounded-[8px] border text-left transition-all ${
                         tier === item.id
-                          ? 'bg-[#eff6ff] border-[#0059a4] ring-1 ring-[#0059a4]'
-                          : 'bg-white border-[#e2e8f0] hover:bg-[#f8fafc]'
+                          ? 'bg-[#EEF4FA] border-[#0E4172] ring-1 ring-[#0E4172]'
+                          : 'bg-white border-[#ECE8DF] hover:bg-[#FAF8F3]'
                       }`}
                     >
-                      <div className="font-extrabold text-[13px] text-[#0059a4]">{item.id} / Sederajat</div>
-                      <div className="text-[11px] text-[#475569] tabular-nums">{item.desc}</div>
+                      <div className="font-extrabold text-[13px] text-[#0E4172]">{item.id} / Sederajat</div>
+                      <div className="text-[11px] text-[#57534E] tabular-nums">{item.desc}</div>
                     </button>
                   ))}
                 </div>
@@ -305,11 +305,11 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-[#1e293b] mb-1">Peruntukan Kantong Dana</label>
+                  <label className="block font-bold text-[#1C1917] mb-1">Peruntukan Kantong Dana</label>
                   <select
                     value={bucket}
                     onChange={(e) => setBucket(e.target.value)}
-                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] bg-white font-semibold"
+                    className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px] bg-white font-semibold"
                   >
                     <option value="RESTRICTED_AID">Bantuan Anak Asuh Reguler</option>
                     <option value="ZAKAT">Zakat Pendidikan (0% Ops, Muslim)</option>
@@ -317,13 +317,13 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-[#1e293b] mb-1">
+                  <label className="block font-bold text-[#1C1917] mb-1">
                     Preferensi Wilayah Sekolah Terdata (Form A-1)
                   </label>
                   <select
                     value={preferredSchoolNpsn}
                     onChange={(e) => setPreferredSchoolNpsn(e.target.value)}
-                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] bg-white"
+                    className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px] bg-white"
                   >
                     <option value="AUTO">Bebas — Dialokasikan Tim Program GNOTA</option>
                     {activeSchools.map((s) => (
@@ -336,7 +336,7 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
               </div>
 
               <div>
-                <label className="block font-bold text-[#1e293b] mb-1.5">Pilih Paket Nominal atau Isi Sendiri</label>
+                <label className="block font-bold text-[#1C1917] mb-1.5">Pilih Paket Nominal atau Isi Sendiri</label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2.5">
                   {(PRESET_PACKAGES[tier] || []).map((pkg) => {
                     const active = !customNominal && nominal === pkg.nominal;
@@ -350,11 +350,11 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
                         }}
                         className={`p-3 rounded-[8px] border text-left ${
                           active
-                            ? 'bg-[#0059a4] text-white border-[#0059a4]'
-                            : 'bg-white border-[#e2e8f0] hover:bg-[#f8fafc]'
+                            ? 'bg-[#0E4172] text-white border-[#0E4172]'
+                            : 'bg-white border-[#ECE8DF] hover:bg-[#FAF8F3]'
                         }`}
                       >
-                        <div className={`text-[11px] font-semibold ${active ? 'text-blue-100' : 'text-[#64748b]'}`}>
+                        <div className={`text-[11px] font-semibold ${active ? 'text-blue-100' : 'text-[#78716C]'}`}>
                           {pkg.label}
                         </div>
                         <div className="text-[14px] font-extrabold tabular-nums mt-0.5">
@@ -370,30 +370,30 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
                   value={customNominal}
                   onChange={(e) => setCustomNominal(e.target.value)}
                   placeholder="Atau ketik nominal donasi lainnya (Rp)..."
-                  className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] tabular-nums font-bold"
+                  className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px] tabular-nums font-bold"
                 />
               </div>
 
-              <div className="p-3.5 rounded-[8px] bg-[#f0f7ff] border border-[#bfdbfe] space-y-1 text-[11.5px] tabular-nums">
-                <div className="flex justify-between font-bold text-[#0059a4]">
+              <div className="p-3.5 rounded-[8px] bg-[#EEF4FA] border border-[#C6DAEC] space-y-1 text-[11.5px] tabular-nums">
+                <div className="flex justify-between font-bold text-[#0E4172]">
                   <span>Total Donasi ({split.unitCount} Anak Asuh {tier})</span>
                   <span>{formatRupiah(effectiveNominal)}</span>
                 </div>
-                <div className="flex justify-between text-[#15803d]">
+                <div className="flex justify-between text-[#166534]">
                   <span>Hak Bersih Anak Asuh ({BUCKET_LABELS[bucket]?.short})</span>
                   <span className="font-bold">{formatRupiah(split.netAid)}</span>
                 </div>
-                <div className="flex justify-between text-[#475569]">
+                <div className="flex justify-between text-[#57534E]">
                   <span>Biaya Operasional &amp; Sisa Pecahan</span>
                   <span>{formatRupiah(split.opsFee + split.sisaOps)}</span>
                 </div>
-                <div className="pt-1 text-[11px] text-[#334155] italic">
+                <div className="pt-1 text-[11px] text-[#292524] italic">
                   Terbilang: {terbilangRupiah(effectiveNominal)}
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-[6px] bg-[#f8fafc] border border-[#e2e8f0] text-[11px] text-[#475569] flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#0059a4] shrink-0" />
+              <div className="p-2.5 rounded-[6px] bg-[#FAF8F3] border border-[#ECE8DF] text-[11px] text-[#57534E] flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#0E4172] shrink-0" />
                 Demi menjaga privasi anak asuh, pencocokan nama anak dilakukan secara internal oleh Tim Program setelah verifikasi dana, lalu profilnya dikirimkan melalui Surat LIAA.
               </div>
             </>
@@ -401,7 +401,7 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
 
           {step === 2 && (
             <div className="space-y-3">
-              <label className="flex items-center gap-2 p-2.5 rounded-[6px] bg-[#f8fafc] border border-[#e2e8f0] font-semibold cursor-pointer">
+              <label className="flex items-center gap-2 p-2.5 rounded-[6px] bg-[#FAF8F3] border border-[#ECE8DF] font-semibold cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isAnonim}
@@ -412,7 +412,7 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1C1917] mb-1">
                     Nama Lengkap OTA / Instansi*
                   </label>
                   <input
@@ -421,15 +421,15 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
                     value={isAnonim ? 'Hamba Allah (Anonim)' : nama}
                     onChange={(e) => setNama(e.target.value)}
                     placeholder="Contoh: Bpk. Ahmad / PT Makmur Jaya"
-                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] disabled:bg-slate-100"
+                    className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px] disabled:bg-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">Kategori Donatur / OTA</label>
+                  <label className="block text-[11px] font-bold text-[#1C1917] mb-1">Kategori Donatur / OTA</label>
                   <select
                     value={kategori}
                     onChange={(e) => setKategori(e.target.value)}
-                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] bg-white"
+                    className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px] bg-white"
                   >
                     <option value="INDIVIDU">Perorangan (Individu)</option>
                     <option value="CSR_LANGSUNG">Perusahaan / Badan (CSR)</option>
@@ -440,7 +440,7 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1C1917] mb-1">
                     Email (Untuk Kirim UTK &amp; LIAA)*
                   </label>
                   <input
@@ -448,11 +448,11 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="email@domain.com"
-                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px]"
+                    className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1C1917] mb-1">
                     No. WhatsApp / Telepon*
                   </label>
                   <input
@@ -460,52 +460,52 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
                     value={telepon}
                     onChange={(e) => setTelepon(e.target.value)}
                     placeholder="0812-xxxx-xxxx"
-                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] tabular-nums"
+                    className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px] tabular-nums"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">Kota / Kabupaten</label>
+                  <label className="block text-[11px] font-bold text-[#1C1917] mb-1">Kota / Kabupaten</label>
                   <input
                     type="text"
                     value={kota}
                     onChange={(e) => setKota(e.target.value)}
                     placeholder="Jakarta Selatan"
-                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px]"
+                    className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1e293b] mb-1">Nama PIC (Jika Perusahaan)</label>
+                  <label className="block text-[11px] font-bold text-[#1C1917] mb-1">Nama PIC (Jika Perusahaan)</label>
                   <input
                     type="text"
                     value={pic}
                     onChange={(e) => setPic(e.target.value)}
                     placeholder="Nama kontak utama (opsional)"
-                    className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px]"
+                    className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#1e293b] mb-1">Alamat Lengkap (Untuk Kuitansi Resmi)</label>
+                <label className="block text-[11px] font-bold text-[#1C1917] mb-1">Alamat Lengkap (Untuk Kuitansi Resmi)</label>
                 <input
                   type="text"
                   value={alamat}
                   onChange={(e) => setAlamat(e.target.value)}
                   placeholder="Jl. Contoh Raya No. 12..."
-                  className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px]"
+                  className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#1e293b] mb-1">Keterangan / Pesan Doa untuk Anak Asuh</label>
+                <label className="block text-[11px] font-bold text-[#1C1917] mb-1">Keterangan / Pesan Doa untuk Anak Asuh</label>
                 <textarea
                   rows={2}
                   value={keterangan}
                   onChange={(e) => setKeterangan(e.target.value)}
-                  className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px]"
+                  className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px]"
                 />
               </div>
             </div>
@@ -514,7 +514,7 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
           {step === 3 && (
             <div className="space-y-4">
               <div>
-                <label className="block font-bold text-[#1e293b] mb-1.5">Pilih Kanal Pembayaran</label>
+                <label className="block font-bold text-[#1C1917] mb-1.5">Pilih Kanal Pembayaran</label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {[
                     { id: 'QRIS GNOTA', label: 'QRIS Resmi GNOTA', icon: QrCode },
@@ -530,11 +530,11 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
                         onClick={() => setMetode(m.id)}
                         className={`p-3 rounded-[8px] border text-left flex items-center gap-2 ${
                           active
-                            ? 'bg-[#eff6ff] border-[#0059a4] ring-1 ring-[#0059a4]'
-                            : 'bg-white border-[#e2e8f0]'
+                            ? 'bg-[#EEF4FA] border-[#0E4172] ring-1 ring-[#0E4172]'
+                            : 'bg-white border-[#ECE8DF]'
                         }`}
                       >
-                        <Icon className="w-4 h-4 text-[#0059a4] shrink-0" />
+                        <Icon className="w-4 h-4 text-[#0E4172] shrink-0" />
                         <span className="font-semibold text-[12px]">{m.label}</span>
                       </button>
                     );
@@ -543,7 +543,7 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#1e293b] mb-1">
+                <label className="block text-[11px] font-bold text-[#1C1917] mb-1">
                   Nomor Referensi / Bukti Transfer (Opsional)
                 </label>
                 <input
@@ -551,32 +551,32 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
                   value={buktiTransferRef}
                   onChange={(e) => setBuktiTransferRef(e.target.value)}
                   placeholder="Contoh: TRF-BCA-2026xxxx (Tim Keuangan akan memverifikasi mutasi)"
-                  className="w-full px-3 py-2 border border-[#cbd5e1] rounded-[6px] tabular-nums"
+                  className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px] tabular-nums"
                 />
               </div>
 
-              <div className="p-4 rounded-[8px] bg-[#f8fafc] border border-[#cbd5e1] space-y-2 text-[12px]">
-                <div className="font-bold text-[#1e293b]">Ringkasan Donasi Sebelum Penerbitan UTK &amp; Kuitansi</div>
+              <div className="p-4 rounded-[8px] bg-[#FAF8F3] border border-[#DFDBD0] space-y-2 text-[12px]">
+                <div className="font-bold text-[#1C1917]">Ringkasan Donasi Sebelum Penerbitan UTK &amp; Kuitansi</div>
                 <div className="flex justify-between">
-                  <span className="text-[#64748b]">Donatur / OTA</span>
+                  <span className="text-[#78716C]">Donatur / OTA</span>
                   <span className="font-bold">{isAnonim ? 'Hamba Allah (Anonim)' : nama}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#64748b]">Peruntukan</span>
+                  <span className="text-[#78716C]">Peruntukan</span>
                   <span className="font-semibold">{split.unitCount} Anak Asuh {tier} ({BUCKET_LABELS[bucket]?.short})</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#64748b]">Nominal Donasi</span>
-                  <span className="font-extrabold text-[#0059a4] tabular-nums">{formatRupiah(effectiveNominal)}</span>
+                  <span className="text-[#78716C]">Nominal Donasi</span>
+                  <span className="font-extrabold text-[#0E4172] tabular-nums">{formatRupiah(effectiveNominal)}</span>
                 </div>
-                <div className="text-[11px] text-[#475569] italic">{terbilangRupiah(effectiveNominal)}</div>
+                <div className="text-[11px] text-[#57534E] italic">{terbilangRupiah(effectiveNominal)}</div>
               </div>
             </div>
           )}
 
           {step === 4 && result && (
             <div className="space-y-4">
-              <div className="p-3.5 rounded-[8px] bg-[#f0fdf4] border border-[#86efac] text-[#166534] space-y-1">
+              <div className="p-3.5 rounded-[8px] bg-[#ECF7F0] border border-[#C2E5CE] text-[#166534] space-y-1">
                 <div className="font-bold flex items-center gap-1.5 text-[13px]">
                   <CheckCircle2 className="w-4 h-4" />
                   Donasi Berhasil Diinput &amp; Masuk Antrean Dashboard Staf!
@@ -612,14 +612,14 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
               </div>
 
               {/* Preview Kartu 2 Dokumen: UTK + Kuitansi Resmi */}
-              <div className="border border-[#cbd5e1] rounded-[8px] p-4 bg-[#f8fafc] space-y-4 text-[11px]">
+              <div className="border border-[#DFDBD0] rounded-[8px] p-4 bg-[#FAF8F3] space-y-4 text-[11px]">
                 {/* Surat UTK */}
-                <div className="bg-white border border-[#e2e8f0] rounded-[6px] p-4 space-y-2">
-                  <div className="flex items-center gap-2.5 pb-2 border-b-2 border-[#0059a4]">
+                <div className="bg-white border border-[#ECE8DF] rounded-[6px] p-4 space-y-2">
+                  <div className="flex items-center gap-2.5 pb-2 border-b-2 border-[#0E4172]">
                     <img src="./logo-gnota.png" alt="Logo GNOTA" className="w-9 h-9 rounded-full object-cover bg-white shrink-0" />
                     <div>
-                      <div className="font-extrabold text-[#0059a4] text-[12px]">{YAYASAN_INFO.namaResmi}</div>
-                      <div className="text-[9.5px] text-[#64748b]">{YAYASAN_INFO.alamat}</div>
+                      <div className="font-extrabold text-[#0E4172] text-[12px]">{YAYASAN_INFO.namaResmi}</div>
+                      <div className="text-[9.5px] text-[#78716C]">{YAYASAN_INFO.alamat}</div>
                     </div>
                   </div>
                   <div className="flex flex-wrap justify-between gap-2 pt-1">
@@ -631,21 +631,21 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
                   </div>
                   <p>
                     Kepada Yth. <strong>{result.donationRecord.donorNama}</strong>, Yayasan GNOTA mengucapkan terima kasih atas bantuan dana pendidikan sebesar{' '}
-                    <strong className="text-[#0059a4]">{formatRupiah(result.donationRecord.grossNominal)}</strong> ({terbilangRupiah(result.donationRecord.grossNominal)}) untuk {result.donationRecord.unitCount} Anak Asuh ({result.donationRecord.tier}).
+                    <strong className="text-[#0E4172]">{formatRupiah(result.donationRecord.grossNominal)}</strong> ({terbilangRupiah(result.donationRecord.grossNominal)}) untuk {result.donationRecord.unitCount} Anak Asuh ({result.donationRecord.tier}).
                   </p>
                   <div className="text-right font-bold underline pt-1">{OFFICIAL_SIGNATORIES.ketua.name} (Ketua Pengurus)</div>
                 </div>
 
                 {/* Kuitansi Resmi */}
-                <div className="bg-white border border-[#e2e8f0] rounded-[6px] p-4 space-y-1.5">
-                  <div className="flex items-center justify-between border-b border-[#cbd5e1] pb-1.5">
-                    <span className="font-extrabold text-[#0059a4] uppercase">Kuitansi Penerimaan Donasi</span>
+                <div className="bg-white border border-[#ECE8DF] rounded-[6px] p-4 space-y-1.5">
+                  <div className="flex items-center justify-between border-b border-[#DFDBD0] pb-1.5">
+                    <span className="font-extrabold text-[#0E4172] uppercase">Kuitansi Penerimaan Donasi</span>
                     <span className="font-bold tabular-nums">{result.donationRecord.kuitansiNo}</span>
                   </div>
                   <div className="grid grid-cols-[115px_1fr] gap-y-0.5">
                     <span>Telah terima dari</span><span className="font-bold">: {result.donationRecord.donorNama}</span>
                     <span>Nominal &amp; Terbilang</span><span className="font-bold tabular-nums">: {formatRupiah(result.donationRecord.grossNominal)}</span>
-                    <span>Kode Alokasi OTA</span><span className="font-bold text-[#0059a4]">: {result.donationRecord.kodeAlokasi}</span>
+                    <span>Kode Alokasi OTA</span><span className="font-bold text-[#0E4172]">: {result.donationRecord.kodeAlokasi}</span>
                     <span>Ref Mutasi / Kanal</span><span>: {result.donationRecord.buktiTransferRef}</span>
                     <span>Bendahara</span><span className="font-semibold">: {OFFICIAL_SIGNATORIES.bendahara.name}</span>
                   </div>
@@ -656,7 +656,7 @@ export default function DonationModal({ isOpen, onClose, initialConfig = null })
         </div>
 
         {/* Footer */}
-        <div className="px-4 sm:px-6 py-3 border-t border-[#e5e7eb] bg-[#f8fafc] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="px-4 sm:px-6 py-3 border-t border-[#E6E2D8] bg-[#FAF8F3] flex flex-wrap items-center justify-between gap-2 shrink-0">
           {step < 4 ? (
             <>
               <GnotaButton

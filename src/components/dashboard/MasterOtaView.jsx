@@ -45,10 +45,10 @@ export default function MasterOtaView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-bold text-[#1e293b]">
-            Langkah 1 — Master Data Orang Tua Asuh (OTA) &amp; Donatur
+          <h1 className="font-editorial text-[22px] sm:text-[25px] font-semibold text-[#1C1917] leading-tight">
+            Master Data Orang Tua Asuh (OTA) &amp; Donatur
           </h1>
-          <p className="text-[12px] text-[#64748b]">
+          <p className="text-[12.5px] text-[#57534E] mt-0.5">
             Tim Fundraising menginput dan mengelola identitas OTA (Nama, Email, Nomor HP, Alamat, Kategori &amp; Kode Alokasi).
           </p>
         </div>
@@ -62,16 +62,16 @@ export default function MasterOtaView() {
         </GnotaButton>
       </div>
 
-      <div className="bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-[#E6E2D8] rounded-[8px] shadow-1 overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E6E2D8] flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-[#64748b] absolute left-2.5 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#78716C] absolute left-2.5 top-2.5" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama OTA, email, ID, kode alokasi..."
-              className="w-full pl-8 pr-3 py-1.5 text-[12px] border border-[#e2e8f0] rounded-[4px]"
+              className="w-full pl-8 pr-3 py-1.5 text-[12px] border border-[#ECE8DF] rounded-[4px]"
             />
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -87,8 +87,8 @@ export default function MasterOtaView() {
                 onClick={() => setCatFilter(tab.id)}
                 className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-colors duration-150 ${
                   catFilter === tab.id
-                    ? 'bg-[#0059a4] text-white border-[#0059a4]'
-                    : 'bg-white text-[#64748b] border-[#e2e8f0] hover:bg-[#f0f7ff]'
+                    ? 'bg-[#0E4172] text-white border-[#0E4172]'
+                    : 'bg-white text-[#78716C] border-[#ECE8DF] hover:bg-[#EEF4FA]'
                 }`}
               >
                 {tab.label}
@@ -99,7 +99,7 @@ export default function MasterOtaView() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px] min-w-[760px]">
-            <thead className="bg-[#f8fafc] border-b border-[#e5e7eb] text-[#64748b]">
+            <thead className="bg-[#FAF8F3] border-b border-[#E6E2D8] text-[#78716C]">
               <tr>
                 <th className="py-2.5 px-4 font-semibold">ID OTA &amp; Kode</th>
                 <th className="py-2.5 px-4 font-semibold">Nama Donatur / Perusahaan</th>
@@ -109,16 +109,16 @@ export default function MasterOtaView() {
                 <th className="py-2.5 px-4 font-semibold text-center">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e2e8f0]">
+            <tbody className="divide-y divide-[#ECE8DF]">
               {filteredDonors.map((d) => {
                 const hasChildren = Boolean(d.employees && d.employees.length > 0);
                 const isOpen = Boolean(expandedIds[d.canonicalId]);
                 const linkedTrx = donations.find((trx) => trx.donorCanonicalId === d.canonicalId);
                 return (
                   <React.Fragment key={d.canonicalId}>
-                    <tr className="hover:bg-[#f0f7ff] transition-colors duration-150">
+                    <tr className="hover:bg-[#EEF4FA] transition-colors duration-150">
                       <td className="py-2.5 px-4 tabular-nums">
-                        <div className="flex items-center gap-1.5 font-bold text-[#0059a4]">
+                        <div className="flex items-center gap-1.5 font-bold text-[#0E4172]">
                           {hasChildren ? (
                             <button
                               type="button"
@@ -139,31 +139,31 @@ export default function MasterOtaView() {
                         </div>
                       </td>
                       <td className="py-2.5 px-4">
-                        <div className="font-semibold text-[#1e293b] flex items-center gap-1.5">
+                        <div className="font-semibold text-[#1C1917] flex items-center gap-1.5">
                           {d.kategori === 'INDIVIDU' ? (
-                            <User className="w-3.5 h-3.5 text-[#64748b] shrink-0" />
+                            <User className="w-3.5 h-3.5 text-[#78716C] shrink-0" />
                           ) : (
-                            <Building2 className="w-3.5 h-3.5 text-[#0059a4] shrink-0" />
+                            <Building2 className="w-3.5 h-3.5 text-[#0E4172] shrink-0" />
                           )}
                           <span>{d.nama}</span>
                         </div>
-                        <div className="text-[11px] text-[#64748b] mt-0.5">
+                        <div className="text-[11px] text-[#78716C] mt-0.5">
                           PIC: {d.pic} · {d.kategori === 'PAYROLL_UMBRELLA' ? 'Payroll Umbrella' : d.kategori === 'CSR_LANGSUNG' ? 'CSR' : 'Individu'}
                         </div>
                       </td>
                       <td className="py-2.5 px-4">
-                        <div className="font-medium text-[#1e293b]">{d.email}</div>
-                        <div className="text-[11px] text-[#64748b] flex items-center gap-1 mt-0.5 tabular-nums">
+                        <div className="font-medium text-[#1C1917]">{d.email}</div>
+                        <div className="text-[11px] text-[#78716C] flex items-center gap-1 mt-0.5 tabular-nums">
                           <Phone className="w-3 h-3" /> {d.telepon || '—'}
                         </div>
                       </td>
                       <td className="py-2.5 px-4 max-w-xs">
-                        <div className="text-[#1e293b] truncate" title={d.alamat}>{d.alamat || '—'}</div>
-                        <div className="text-[11px] text-[#64748b] flex items-center gap-1 mt-0.5">
+                        <div className="text-[#1C1917] truncate" title={d.alamat}>{d.alamat || '—'}</div>
+                        <div className="text-[11px] text-[#78716C] flex items-center gap-1 mt-0.5">
                           <MapPin className="w-3 h-3" /> {d.kota || 'Indonesia'}
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-right font-bold tabular-nums text-[#15803d]">
+                      <td className="py-2.5 px-4 text-right font-bold tabular-nums text-[#166534]">
                         {formatRupiah(d.totalKomitmen)}
                       </td>
                       <td className="py-2.5 px-4 text-center whitespace-nowrap space-x-1">
@@ -189,9 +189,9 @@ export default function MasterOtaView() {
                     {hasChildren &&
                       isOpen &&
                       d.employees.map((emp) => (
-                        <tr key={emp.id} className="bg-[#f8fafc] text-[12px]">
-                          <td className="py-2 px-4 pl-10 text-[#64748b] tabular-nums">└ {emp.id}</td>
-                          <td className="py-2 px-4 font-medium text-[#1e293b]">{emp.nama}</td>
+                        <tr key={emp.id} className="bg-[#FAF8F3] text-[12px]">
+                          <td className="py-2 px-4 pl-10 text-[#78716C] tabular-nums">└ {emp.id}</td>
+                          <td className="py-2 px-4 font-medium text-[#1C1917]">{emp.nama}</td>
                           <td className="py-2 px-4">
                             <StatusBadge
                               status={emp.subPool === 'RESIGN' ? 'warning' : emp.subPool === '10_UP' ? 'verified' : 'neutral'}
@@ -199,7 +199,7 @@ export default function MasterOtaView() {
                               Sub-Pool: {emp.subPool}
                             </StatusBadge>
                           </td>
-                          <td className="py-2 px-4 tabular-nums text-[#64748b]">
+                          <td className="py-2 px-4 tabular-nums text-[#78716C]">
                             {emp.unitCount} Unit {emp.tier}
                           </td>
                           <td className="py-2 px-4 text-right font-semibold tabular-nums">

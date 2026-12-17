@@ -7,7 +7,7 @@ import { formatRupiah } from '../../utils/gnotaMath';
 export function ModifiedTag({ visible }) {
   if (!visible) return null;
   return (
-    <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold rounded-[4px] bg-[#fef3c7] text-[#b45309] border border-[#fde68a]">
+    <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold rounded-[4px] bg-[#FDF6E9] text-[#9A5B13] border border-[#EED3A7]">
       Diubah
     </span>
   );

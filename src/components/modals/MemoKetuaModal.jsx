@@ -149,7 +149,7 @@ export default function MemoKetuaModal({ isOpen, mode = 'create', initialMemo = 
     <GnotaFormModal
       isOpen={isOpen}
       mode={mode}
-      title={mode === 'edit' ? `Kelola Memo, Form MKD & FPD — ${form.memoNo}` : 'Langkah 5 — Terbitkan Memo Ketua & FPD Pengajuan Dana'}
+      title={mode === 'edit' ? `Kelola Memo, Form MKD & FPD — ${form.memoNo}` : 'Terbitkan Memo Ketua & FPD Pengajuan Dana'}
       subtitle="Berdasarkan Form MKD alokasi anak asuh, ajukan FPD ke Keuangan dan kelola persetujuan 3 pimpinan (Ketua, Bendahara, Sekretaris) untuk membuka Form E-2."
       isDirty={isDirty}
       canProceedToStep2={canProceed}
@@ -159,18 +159,18 @@ export default function MemoKetuaModal({ isOpen, mode = 'create', initialMemo = 
       impactSummary={
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
           <div>
-            <div className="text-[#64748b]">Memo · MKD · FPD</div>
-            <div className="font-bold text-[#0059a4] tabular-nums">{form.memoNo}</div>
-            <div className="text-[11px] text-[#64748b]">{form.fpdNo} · {form.mkdNo}</div>
+            <div className="text-[#78716C]">Memo · MKD · FPD</div>
+            <div className="font-bold text-[#0E4172] tabular-nums">{form.memoNo}</div>
+            <div className="text-[11px] text-[#78716C]">{form.fpdNo} · {form.mkdNo}</div>
           </div>
           <div>
-            <div className="text-[#64748b]">Sekolah Tujuan &amp; Volume</div>
-            <div className="font-bold text-[#1e293b]">{form.schoolNama}</div>
-            <div className="text-[11px] text-[#475569]">{form.studentCount} Anak Asuh ({form.tier})</div>
+            <div className="text-[#78716C]">Sekolah Tujuan &amp; Volume</div>
+            <div className="font-bold text-[#1C1917]">{form.schoolNama}</div>
+            <div className="text-[11px] text-[#57534E]">{form.studentCount} Anak Asuh ({form.tier})</div>
           </div>
           <div>
-            <div className="text-[#64748b]">Total Nilai FPD (Bersih + Ops)</div>
-            <div className="font-extrabold text-[#15803d] tabular-nums">{formatRupiah(totalFpdAmount)}</div>
+            <div className="text-[#78716C]">Total Nilai FPD (Bersih + Ops)</div>
+            <div className="font-extrabold text-[#166534] tabular-nums">{formatRupiah(totalFpdAmount)}</div>
           </div>
         </div>
       }
@@ -205,14 +205,14 @@ export default function MemoKetuaModal({ isOpen, mode = 'create', initialMemo = 
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label className="block font-semibold text-[#1e293b] mb-1">Sekolah Tujuan</label>
+          <label className="block font-semibold text-[#1C1917] mb-1">Sekolah Tujuan</label>
           <select
             value={form.schoolNpsn}
             onChange={(e) => {
               const s = schools.find((x) => x.npsn === e.target.value);
               if (s) setForm({ ...form, schoolNpsn: s.npsn, schoolNama: s.nama, tier: s.jenjang });
             }}
-            className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
+            className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white"
           >
             {schools.filter((s) => !s.isBlacklisted).map((s) => (
               <option key={s.npsn} value={s.npsn}>{s.nama} ({s.jenjang})</option>
@@ -227,13 +227,13 @@ export default function MemoKetuaModal({ isOpen, mode = 'create', initialMemo = 
           tabular
         />
         <div>
-          <label className="block font-semibold text-[#1e293b] mb-1">
+          <label className="block font-semibold text-[#1C1917] mb-1">
             Status FPD di Tim Keuangan <ModifiedTag visible={form.fpdStatus !== initialSnap.fpdStatus} />
           </label>
           <select
             value={form.fpdStatus}
             onChange={(e) => setForm({ ...form, fpdStatus: e.target.value })}
-            className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
+            className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white"
           >
             <option value="Diajukan ke Keuangan">Diajukan ke Keuangan</option>
             <option value="Disetujui Keuangan">Disetujui Keuangan</option>
@@ -243,10 +243,10 @@ export default function MemoKetuaModal({ isOpen, mode = 'create', initialMemo = 
       </div>
 
       {/* Persetujuan 3 Penandatangan & Pencairan */}
-      <div className="p-3 bg-[#f8fafc] border border-[#e5e7eb] rounded-[6px] space-y-2.5">
+      <div className="p-3 bg-[#FAF8F3] border border-[#E6E2D8] rounded-[6px] space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="font-bold text-[12px] text-[#1e293b] flex items-center gap-1.5">
-            <FileCheck2 className="w-4 h-4 text-[#0059a4]" />
+          <span className="font-bold text-[12px] text-[#1C1917] flex items-center gap-1.5">
+            <FileCheck2 className="w-4 h-4 text-[#0E4172]" />
             Matriks Persetujuan 3 Pimpinan GNOTA
           </span>
           <StatusBadge status={allThreeSigned ? 'verified' : 'warning'}>
@@ -254,15 +254,15 @@ export default function MemoKetuaModal({ isOpen, mode = 'create', initialMemo = 
           </StatusBadge>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11.5px]">
-          <label className="flex items-center gap-2 p-2 bg-white border border-[#e2e8f0] rounded cursor-pointer">
+          <label className="flex items-center gap-2 p-2 bg-white border border-[#ECE8DF] rounded cursor-pointer">
             <input type="checkbox" checked={form.ketuaSigned} onChange={(e) => setForm({ ...form, ketuaSigned: e.target.checked })} />
             <span>Ketua: <strong>{OFFICIAL_SIGNATORIES.ketua.name}</strong></span>
           </label>
-          <label className="flex items-center gap-2 p-2 bg-white border border-[#e2e8f0] rounded cursor-pointer">
+          <label className="flex items-center gap-2 p-2 bg-white border border-[#ECE8DF] rounded cursor-pointer">
             <input type="checkbox" checked={form.bendaharaSigned} onChange={(e) => setForm({ ...form, bendaharaSigned: e.target.checked })} />
             <span>Bendahara: <strong>{OFFICIAL_SIGNATORIES.bendahara.name}</strong></span>
           </label>
-          <label className="flex items-center gap-2 p-2 bg-white border border-[#e2e8f0] rounded cursor-pointer">
+          <label className="flex items-center gap-2 p-2 bg-white border border-[#ECE8DF] rounded cursor-pointer">
             <input type="checkbox" checked={form.sekretarisSigned} onChange={(e) => setForm({ ...form, sekretarisSigned: e.target.checked })} />
             <span>Sekretaris: <strong>{OFFICIAL_SIGNATORIES.sekretaris.name}</strong></span>
           </label>
@@ -271,13 +271,13 @@ export default function MemoKetuaModal({ isOpen, mode = 'create', initialMemo = 
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label className="block font-semibold text-[#1e293b] mb-1">
+          <label className="block font-semibold text-[#1C1917] mb-1">
             Status Workflow Memo <ModifiedTag visible={form.status !== initialSnap.status} />
           </label>
           <select
             value={form.status}
             onChange={(e) => setForm({ ...form, status: e.target.value })}
-            className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white font-semibold"
+            className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white font-semibold"
           >
             <option value="Draft">Draft</option>
             <option value="Menunggu TTD & Scan">Menunggu TTD &amp; Scan</option>
@@ -301,9 +301,9 @@ export default function MemoKetuaModal({ isOpen, mode = 'create', initialMemo = 
       </div>
 
       {(form.status === 'Siap Cair' || form.status === 'Terealisasi') && (
-        <div className="p-2.5 bg-[#f0fdf4] border border-[#bbf7d0] rounded-[6px] text-[#166534] text-[11.5px] flex items-center gap-2">
+        <div className="p-2.5 bg-[#ECF7F0] border border-[#C2E5CE] rounded-[6px] text-[#166534] text-[11.5px] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          Menyimpan dengan status <strong>{form.status}</strong> akan otomatis menyiapkan entri <strong>Formulir E-2</strong> di Step 6 untuk dicetak &amp; dikirim ke {form.schoolNama}.
+          Menyimpan dengan status <strong>{form.status}</strong> akan otomatis menyiapkan entri <strong>Formulir E-2</strong> untuk dicetak &amp; dikirim ke {form.schoolNama}.
         </div>
       )}
     </GnotaFormModal>

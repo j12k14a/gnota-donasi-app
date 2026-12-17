@@ -153,7 +153,7 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
       <GnotaFormModal
         isOpen={isOpen}
         mode={mode}
-        title={mode === 'edit' ? `Edit Donasi & Verifikasi Keuangan — ${form.kuitansiNo}` : 'Langkah 2 — Input Donasi, Verifikasi Keuangan & UTK/Kuitansi'}
+        title={mode === 'edit' ? `Edit Donasi & Verifikasi Keuangan — ${form.kuitansiNo}` : 'Input Donasi, Verifikasi Keuangan & UTK/Kuitansi'}
         subtitle="Tim Keuangan memverifikasi dana masuk bank, kemudian Tim Fundraising/Program menerbitkan Surat Ucapan Terima Kasih (UTK) & Kuitansi."
         isDirty={isDirty}
         isPaused={Boolean(editingEmp)}
@@ -164,21 +164,21 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
         impactSummary={
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
             <div>
-              <div className="text-[#64748b]">No. UTK &amp; Kuitansi</div>
-              <div className="font-bold text-[#0059a4] tabular-nums">{form.utkNo}</div>
-              <div className="text-[11px] text-[#64748b]">{form.kuitansiNo}</div>
+              <div className="text-[#78716C]">No. UTK &amp; Kuitansi</div>
+              <div className="font-bold text-[#0E4172] tabular-nums">{form.utkNo}</div>
+              <div className="text-[11px] text-[#78716C]">{form.kuitansiNo}</div>
             </div>
             <div>
-              <div className="text-[#64748b]">Nominal &amp; Alokasi Unit</div>
-              <div className="font-bold text-[#1e293b] tabular-nums">
+              <div className="text-[#78716C]">Nominal &amp; Alokasi Unit</div>
+              <div className="font-bold text-[#1C1917] tabular-nums">
                 {formatRupiah(form.grossNominal)} ({split.unitCount} AA {form.tier})
               </div>
-              <div className="text-[11px] text-[#15803d] font-semibold">
+              <div className="text-[11px] text-[#166534] font-semibold">
                 Bersih: {formatRupiah(split.netAid)} · Ops+Sisa: {formatRupiah(split.opsFee + split.sisaOps)}
               </div>
             </div>
             <div>
-              <div className="text-[#64748b]">Status Tim Keuangan</div>
+              <div className="text-[#78716C]">Status Tim Keuangan</div>
               <div className="mt-0.5">
                 <StatusBadge status={form.verifikasiKeuangan === 'Terverifikasi Keuangan' ? 'verified' : 'warning'}>
                   {form.verifikasiKeuangan}
@@ -190,13 +190,13 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block font-semibold text-[#1e293b] mb-1">
+            <label className="block font-semibold text-[#1C1917] mb-1">
               Pilih OTA / Donatur Terdaftar <ModifiedTag visible={form.donorCanonicalId !== initialSnap.donorCanonicalId} />
             </label>
             <select
               value={form.donorCanonicalId}
               onChange={(e) => handleSelectDonor(e.target.value)}
-              className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
+              className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white"
             >
               {donors.map((d) => (
                 <option key={d.canonicalId} value={d.canonicalId}>
@@ -222,13 +222,13 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block font-semibold text-[#1e293b] mb-1">
+            <label className="block font-semibold text-[#1C1917] mb-1">
               Peruntukan Jenjang <ModifiedTag visible={form.tier !== initialSnap.tier} />
             </label>
             <select
               value={form.tier}
               onChange={(e) => setForm({ ...form, tier: e.target.value })}
-              className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
+              className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white"
             >
               <option value="SD">SD / Sederajat (Bruto Rp 250k / Bersih 225k)</option>
               <option value="SMP">SMP / Sederajat (Bruto Rp 300k / Bersih 275k)</option>
@@ -236,13 +236,13 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
             </select>
           </div>
           <div>
-            <label className="block font-semibold text-[#1e293b] mb-1">
+            <label className="block font-semibold text-[#1C1917] mb-1">
               Kantong Dana <ModifiedTag visible={form.bucket !== initialSnap.bucket} />
             </label>
             <select
               value={form.bucket}
               onChange={(e) => setForm({ ...form, bucket: e.target.value })}
-              className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white"
+              className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white"
             >
               <option value="RESTRICTED_AID">{BUCKET_LABELS.RESTRICTED_AID.short}</option>
               <option value="ZAKAT">{BUCKET_LABELS.ZAKAT.short} (0% Ops)</option>
@@ -258,33 +258,33 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
           />
         </div>
 
-        <div className="px-3 py-2.5 bg-[#f0f7ff] border border-[#bfdbfe] rounded-[6px] text-[11.5px] space-y-1">
+        <div className="px-3 py-2.5 bg-[#EEF4FA] border border-[#C6DAEC] rounded-[6px] text-[11.5px] space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-[#0059a4]">
+            <span className="font-bold text-[#0E4172]">
               Otomatisasi 5 Kantong ({tahunAjaran}) · {split.unitCount} Anak Asuh ({form.tier})
             </span>
-            <span className="font-semibold text-[#15803d] tabular-nums">
+            <span className="font-semibold text-[#166534] tabular-nums">
               Net AA: {formatRupiah(split.netAid)} | Ops: {formatRupiah(split.opsFee)} | Sisa Ops: {formatRupiah(split.sisaOps)}
             </span>
           </div>
-          <div className="text-[#475569] italic">Terbilang: {terbilangRupiah(form.grossNominal)}</div>
+          <div className="text-[#57534E] italic">Terbilang: {terbilangRupiah(form.grossNominal)}</div>
         </div>
 
         {/* Panel Verifikasi Tim Keuangan */}
-        <div className="border border-[#e5e7eb] rounded-[6px] p-3 bg-[#f8fafc] space-y-3">
-          <div className="flex items-center gap-2 text-[12px] font-bold text-[#1e293b]">
-            <ShieldCheck className="w-4 h-4 text-[#0059a4]" />
+        <div className="border border-[#E6E2D8] rounded-[6px] p-3 bg-[#FAF8F3] space-y-3">
+          <div className="flex items-center gap-2 text-[12px] font-bold text-[#1C1917]">
+            <ShieldCheck className="w-4 h-4 text-[#0E4172]" />
             Verifikasi Dana Masuk (Tim Keuangan) &amp; Keterangan Donasi
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block font-semibold text-[#1e293b] mb-1">
+              <label className="block font-semibold text-[#1C1917] mb-1">
                 Status Dana Masuk <ModifiedTag visible={form.verifikasiKeuangan !== initialSnap.verifikasiKeuangan} />
               </label>
               <select
                 value={form.verifikasiKeuangan}
                 onChange={(e) => setForm({ ...form, verifikasiKeuangan: e.target.value })}
-                className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white font-semibold"
+                className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white font-semibold"
               >
                 <option value="Menunggu Verifikasi Keuangan">Menunggu Verifikasi Keuangan</option>
                 <option value="Terverifikasi Keuangan">Terverifikasi Keuangan (Dana Sudah Masuk Rekening)</option>
@@ -314,10 +314,10 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
 
         {/* Sub-Pool Karyawan Payroll */}
         {Array.isArray(form.employees) && (
-          <div className="border border-[#e5e7eb] rounded-[6px] overflow-hidden">
-            <div className="px-3 py-2 bg-[#f8fafc] border-b border-[#e5e7eb] flex items-center justify-between">
-              <div className="flex items-center gap-1.5 font-bold text-[#1e293b] text-[11.5px]">
-                <Users className="w-3.5 h-3.5 text-[#0059a4]" />
+          <div className="border border-[#E6E2D8] rounded-[6px] overflow-hidden">
+            <div className="px-3 py-2 bg-[#FAF8F3] border-b border-[#E6E2D8] flex items-center justify-between">
+              <div className="flex items-center gap-1.5 font-bold text-[#1C1917] text-[11.5px]">
+                <Users className="w-3.5 h-3.5 text-[#0E4172]" />
                 Rincian Sub-Pool Payroll OTA ({form.employees.length} pool)
               </div>
               <GnotaButton
@@ -338,19 +338,19 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
                 <Plus className="w-3 h-3" /> Tambah Pool
               </GnotaButton>
             </div>
-            <div className="p-2 text-[11px] divide-y divide-[#e2e8f0]">
+            <div className="p-2 text-[11px] divide-y divide-[#ECE8DF]">
               {form.employees.map((emp) => (
                 <div key={emp.id} className="py-1.5 px-2 flex items-center justify-between gap-2">
                   <div>
-                    <span className="font-semibold text-[#1e293b]">{emp.nama}</span>
-                    <span className="ml-2 text-[#64748b]">({emp.subPool} · {emp.unitCount} unit)</span>
+                    <span className="font-semibold text-[#1C1917]">{emp.nama}</span>
+                    <span className="ml-2 text-[#78716C]">({emp.subPool} · {emp.unitCount} unit)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-bold tabular-nums">{formatRupiah(emp.nominal)}</span>
                     <button
                       type="button"
                       onClick={() => setEditingEmp({ ...emp, isNew: false })}
-                      className="text-[#0059a4] p-1"
+                      className="text-[#0E4172] p-1"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
@@ -393,7 +393,7 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
                 <select
                   value={editingEmp.subPool}
                   onChange={(e) => setEditingEmp({ ...editingEmp, subPool: e.target.value })}
-                  className="w-full px-2 py-1.5 border border-[#e2e8f0] rounded-[4px]"
+                  className="w-full px-2 py-1.5 border border-[#ECE8DF] rounded-[4px]"
                 >
                   <option value="REGULER">REGULER</option>
                   <option value="RESIGN">RESIGN</option>

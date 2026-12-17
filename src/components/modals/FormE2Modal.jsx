@@ -97,7 +97,7 @@ export default function FormE2Modal({ isOpen, initialE2 = null, onClose }) {
     <GnotaFormModal
       isOpen={isOpen}
       mode="edit"
-      title={`Langkah 7 — Verifikasi Kembali Form E-2 & LPJ (${form.schoolNama})`}
+      title={`Verifikasi Kembali Form E-2 & LPJ (${form.schoolNama})`}
       subtitle="Catat pengembalian Form E-2 bertanda tangan beserta foto dokumentasi & bukti pembelian/nota, atau tandai Tidak Kembali untuk memblokir sekolah tahun depan."
       isDirty={isDirty}
       canProceedToStep2={canProceed}
@@ -107,7 +107,7 @@ export default function FormE2Modal({ isOpen, initialE2 = null, onClose }) {
       impactSummary={
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
           <div>
-            <div className="text-[#64748b]">Status Form E-2</div>
+            <div className="text-[#78716C]">Status Form E-2</div>
             <div className="mt-0.5">
               <StatusBadge status={isBlacklist ? 'danger' : form.status === 'Terverifikasi' ? 'verified' : 'warning'}>
                 {form.status}
@@ -115,27 +115,27 @@ export default function FormE2Modal({ isOpen, initialE2 = null, onClose }) {
             </div>
           </div>
           <div>
-            <div className="text-[#64748b]">Tersalurkan vs Refund</div>
-            <div className="font-bold text-[#1e293b] tabular-nums">
+            <div className="text-[#78716C]">Tersalurkan vs Refund</div>
+            <div className="font-bold text-[#1C1917] tabular-nums">
               {calc.receivedCount} AA ({calc.realizationPct}%) · Refund {calc.returnedCount} AA
             </div>
           </div>
           <div>
-            <div className="text-[#64748b]">Realisasi Dana Net</div>
-            <div className="font-extrabold text-[#15803d] tabular-nums">{formatRupiah(calc.realizedNetAmount)}</div>
+            <div className="text-[#78716C]">Realisasi Dana Net</div>
+            <div className="font-extrabold text-[#166534] tabular-nums">{formatRupiah(calc.realizedNetAmount)}</div>
           </div>
         </div>
       }
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label className="block font-semibold text-[#1e293b] mb-1">
+          <label className="block font-semibold text-[#1C1917] mb-1">
             Keputusan Status LPJ Sekolah <ModifiedTag visible={form.status !== initialSnap.status} />
           </label>
           <select
             value={form.status}
             onChange={(e) => setForm({ ...form, status: e.target.value })}
-            className="w-full px-2.5 py-1.5 border border-[#e2e8f0] rounded-[4px] bg-white font-semibold"
+            className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white font-semibold"
           >
             <option value="Terverifikasi">Sudah Kembali &amp; Sah (Terverifikasi)</option>
             <option value="SLA Peringatan">Menunggu Pengembalian (SLA Peringatan)</option>
@@ -161,19 +161,19 @@ export default function FormE2Modal({ isOpen, initialE2 = null, onClose }) {
       </div>
 
       {isBlacklist ? (
-        <div className="p-3.5 bg-[#fef2f2] border border-[#fecaca] rounded-[6px] text-[#991b1b] text-[12px] flex items-start gap-2.5">
+        <div className="p-3.5 bg-[#FCF0F0] border border-[#F0C2C2] rounded-[6px] text-[#9F2B2B] text-[12px] flex items-start gap-2.5">
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
           <div>
-            <div className="font-bold">Konsekuensi Wajib SOP Langkah 7: Pemblokiran Sekolah</div>
+            <div className="font-bold">Konsekuensi Wajib SOP: Pemblokiran Sekolah</div>
             <p className="mt-0.5">
               Sekolah <strong>{form.schoolNama}</strong> akan otomatis ditandai <strong>Diblokir Form E-2</strong> di Master Sekolah, sehingga tidak bisa menerima alokasi bantuan anak asuh di tahun berikutnya, dan Surat LIAA ke donatur tetap terkunci sampai diselesaikan.
             </p>
           </div>
         </div>
       ) : (
-        <div className="border border-[#e5e7eb] rounded-[6px] p-3.5 bg-[#f8fafc] space-y-3">
+        <div className="border border-[#E6E2D8] rounded-[6px] p-3.5 bg-[#FAF8F3] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-[12px] text-[#1e293b]">
+            <span className="font-bold text-[12px] text-[#1C1917]">
               Kelengkapan Dokumen LPJ Wajib dari Sekolah
             </span>
             <GnotaButton size="xs" variant="secondary" onClick={handleAttachSamples}>

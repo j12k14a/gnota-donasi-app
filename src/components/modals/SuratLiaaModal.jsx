@@ -93,7 +93,7 @@ export default function SuratLiaaModal({ isOpen, mode = 'create', initialLiaa = 
     <GnotaFormModal
       isOpen={isOpen}
       mode={mode}
-      title={mode === 'edit' ? `Terbitkan & Kirim Surat LIAA — ${form.liaaNo}` : 'Langkah 8 — Buat Surat LIAA Baru untuk OTA'}
+      title={mode === 'edit' ? `Terbitkan & Kirim Surat LIAA — ${form.liaaNo}` : 'Buat Surat LIAA Baru untuk OTA'}
       subtitle="Laporan Identitas Anak Asuh (LIAA) berisi rincian a–e dan lampiran biodata anak asuh yang telah diverifikasi Form E-2."
       isDirty={isDirty}
       canProceedToStep2={canProceed}
@@ -103,29 +103,29 @@ export default function SuratLiaaModal({ isOpen, mode = 'create', initialLiaa = 
       impactSummary={
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
           <div>
-            <div className="text-[#64748b]">No. Surat LIAA &amp; Ref E-2</div>
-            <div className="font-bold text-[#0059a4] tabular-nums">{form.liaaNo}</div>
-            <div className="text-[11px] text-[#64748b]">Form E-2: {form.e2Id}</div>
+            <div className="text-[#78716C]">No. Surat LIAA &amp; Ref E-2</div>
+            <div className="font-bold text-[#0E4172] tabular-nums">{form.liaaNo}</div>
+            <div className="text-[11px] text-[#78716C]">Form E-2: {form.e2Id}</div>
           </div>
           <div>
-            <div className="text-[#64748b]">Donatur / OTA &amp; Sekolah</div>
-            <div className="font-bold text-[#1e293b]">{form.donorNama}</div>
-            <div className="text-[11px] text-[#64748b]">{form.schoolNama}</div>
+            <div className="text-[#78716C]">Donatur / OTA &amp; Sekolah</div>
+            <div className="font-bold text-[#1C1917]">{form.donorNama}</div>
+            <div className="text-[11px] text-[#78716C]">{form.schoolNama}</div>
           </div>
           <div>
-            <div className="text-[#64748b]">Total Pertanggungjawaban LIAA</div>
-            <div className="font-extrabold text-[#15803d] tabular-nums">{formatRupiah(totalAll)}</div>
+            <div className="text-[#78716C]">Total Pertanggungjawaban LIAA</div>
+            <div className="font-extrabold text-[#166534] tabular-nums">{formatRupiah(totalAll)}</div>
           </div>
         </div>
       }
     >
       {!form.e2Verified ? (
-        <div className="p-3 bg-[#fef2f2] border border-[#fecaca] rounded-[6px] text-[#991b1b] text-[12px] flex items-center gap-2">
+        <div className="p-3 bg-[#FCF0F0] border border-[#F0C2C2] rounded-[6px] text-[#9F2B2B] text-[12px] flex items-center gap-2">
           <Lock className="w-4 h-4 shrink-0" />
-          LIAA masih <strong>TERKUNCI</strong> karena Formulir E-2 ({form.e2Id}) belum berstatus Terverifikasi di Langkah 7.
+          LIAA masih <strong>TERKUNCI</strong> karena Formulir E-2 ({form.e2Id}) belum berstatus Terverifikasi.
         </div>
       ) : (
-        <div className="p-3 bg-[#f0fdf4] border border-[#bbf7d0] rounded-[6px] text-[#166534] text-[12px] flex items-center gap-2">
+        <div className="p-3 bg-[#ECF7F0] border border-[#C2E5CE] rounded-[6px] text-[#166534] text-[12px] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           Form E-2 ({form.e2Id}) telah kembali &amp; terverifikasi. LIAA siap diterbitkan dan dikirimkan ke OTA.
         </div>
@@ -153,8 +153,8 @@ export default function SuratLiaaModal({ isOpen, mode = 'create', initialLiaa = 
         />
       </div>
 
-      <div className="border border-[#e5e7eb] rounded-[6px] overflow-hidden">
-        <div className="px-3 py-2 bg-[#f8fafc] border-b border-[#e5e7eb] font-bold text-[12px] text-[#1e293b]">
+      <div className="border border-[#E6E2D8] rounded-[6px] overflow-hidden">
+        <div className="px-3 py-2 bg-[#FAF8F3] border-b border-[#E6E2D8] font-bold text-[12px] text-[#1C1917]">
           Rincian Pertanggungjawaban (Poin a–e Surat LIAA)
         </div>
         <div className="p-3 space-y-1.5 text-[11.5px] tabular-nums">
@@ -172,7 +172,7 @@ export default function SuratLiaaModal({ isOpen, mode = 'create', initialLiaa = 
             <span>Sisa Dana ditambahkan ke Operasional</span>
             <span>{formatRupiah(form.sisaOpsAmount || 0)}</span>
           </div>
-          <div className="flex justify-between pt-2 border-t border-[#e2e8f0] text-[13px] font-extrabold text-[#0059a4]">
+          <div className="flex justify-between pt-2 border-t border-[#ECE8DF] text-[13px] font-extrabold text-[#0E4172]">
             <span>Total Pertanggungjawaban</span>
             <span>{formatRupiah(totalAll)}</span>
           </div>

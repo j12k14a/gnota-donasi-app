@@ -33,10 +33,10 @@ export default function SekolahRosterView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-bold text-[#1e293b]">
+          <h1 className="font-editorial text-[22px] sm:text-[25px] font-semibold text-[#1C1917] leading-tight">
             Data Sekolah &amp; Roster Anak Asuh Nasional
           </h1>
-          <p className="text-[12px] text-[#64748b]">
+          <p className="text-[12.5px] text-[#57534E] mt-0.5">
             Daftar sekolah mitra per Provinsi/Kabupaten/Kecamatan beserta status kelayakan E-2 dan histori kelas anak asuh ({tahunAjaran}).
           </p>
         </div>
@@ -60,16 +60,16 @@ export default function SekolahRosterView() {
               onClick={() => setSelectedNpsn(active ? 'ALL' : sch.npsn)}
               className={`bg-white border rounded-[8px] p-4 shadow-1 cursor-pointer transition-all ${
                 active
-                  ? 'border-[#0059a4] ring-2 ring-[#bfdbfe]'
+                  ? 'border-[#0E4172] ring-2 ring-[#C6DAEC]'
                   : sch.isBlacklisted
-                  ? 'border-[#fecaca] bg-[#fef2f2]/40'
-                  : 'border-[#e5e7eb] hover:border-[#0059a4]/50'
+                  ? 'border-[#F0C2C2] bg-[#FCF0F0]/40'
+                  : 'border-[#E6E2D8] hover:border-[#0E4172]/50'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[11px] font-bold text-[#0059a4]">{sch.jenjang} · NPSN {sch.npsn}</div>
-                  <div className="text-[13px] font-bold text-[#1e293b] mt-0.5">{sch.nama}</div>
+                  <div className="text-[11px] font-bold text-[#0E4172]">{sch.jenjang} · NPSN {sch.npsn}</div>
+                  <div className="text-[13px] font-bold text-[#1C1917] mt-0.5">{sch.nama}</div>
                 </div>
                 <button
                   type="button"
@@ -77,16 +77,16 @@ export default function SekolahRosterView() {
                     e.stopPropagation();
                     setModalState({ open: true, mode: 'edit', school: sch });
                   }}
-                  className="p-1 text-[#64748b] hover:text-[#0059a4]"
+                  className="p-1 text-[#78716C] hover:text-[#0E4172]"
                   title="Edit Sekolah"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <div className="text-[11px] text-[#64748b] mt-1.5">
+              <div className="text-[11px] text-[#78716C] mt-1.5">
                 Kec. {sch.kecamatan}, {sch.kabupaten}, {sch.provinsi}
               </div>
-              <div className="text-[10.5px] text-[#64748b]">Kepsek: {sch.kepalaSekolah} · Telp: {sch.telp || '—'}</div>
+              <div className="text-[10.5px] text-[#78716C]">Kepsek: {sch.kepalaSekolah} · Telp: {sch.telp || '—'}</div>
               <div className="mt-3 flex items-center justify-between">
                 {sch.isBlacklisted ? (
                   <StatusBadge status="danger">
@@ -97,7 +97,7 @@ export default function SekolahRosterView() {
                     <CheckCircle2 className="w-3 h-3" /> {sch.statusFormA}
                   </StatusBadge>
                 )}
-                <span className="text-[11px] font-bold text-[#1e293b] tabular-nums">{count} Siswa</span>
+                <span className="text-[11px] font-bold text-[#1C1917] tabular-nums">{count} Siswa</span>
               </div>
             </div>
           );
@@ -105,16 +105,16 @@ export default function SekolahRosterView() {
       </div>
 
       {/* Tabel Roster Siswa */}
-      <div className="bg-white border border-[#e5e7eb] rounded-[8px] shadow-1 overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-[#E6E2D8] rounded-[8px] shadow-1 overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E6E2D8] flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-[#64748b] absolute left-2.5 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#78716C] absolute left-2.5 top-2.5" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama siswa, NISN, nama ayah..."
-              className="w-full pl-8 pr-3 py-1.5 text-[12px] border border-[#e2e8f0] rounded-[4px]"
+              className="w-full pl-8 pr-3 py-1.5 text-[12px] border border-[#ECE8DF] rounded-[4px]"
             />
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -130,8 +130,8 @@ export default function SekolahRosterView() {
                 onClick={() => setStatusFilter(t.id)}
                 className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border ${
                   statusFilter === t.id
-                    ? 'bg-[#0059a4] text-white border-[#0059a4]'
-                    : 'bg-white text-[#64748b] border-[#e2e8f0]'
+                    ? 'bg-[#0E4172] text-white border-[#0E4172]'
+                    : 'bg-white text-[#78716C] border-[#ECE8DF]'
                 }`}
               >
                 {t.label}
@@ -143,7 +143,7 @@ export default function SekolahRosterView() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[12px]">
             <thead>
-              <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#64748b] text-[11px] font-bold">
+              <tr className="bg-[#FAF8F3] border-b border-[#ECE8DF] text-[#78716C] text-[11px] font-bold">
                 <th className="py-2.5 px-4">Nama Anak Asuh</th>
                 <th className="py-2.5 px-4">Sekolah &amp; Wilayah</th>
                 <th className="py-2.5 px-4">Kelas &amp; Tahun Ajaran</th>
@@ -151,31 +151,31 @@ export default function SekolahRosterView() {
                 <th className="py-2.5 px-4">Status Alokasi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e2e8f0]">
+            <tbody className="divide-y divide-[#ECE8DF]">
               {filteredStudents.map((st) => {
                 const sch = schoolMap[st.schoolNpsn];
                 return (
-                  <tr key={st.id} className="hover:bg-[#f0f7ff]/40">
+                  <tr key={st.id} className="hover:bg-[#EEF4FA]/40">
                     <td className="py-2.5 px-4">
-                      <div className="font-bold text-[#1e293b]">{st.nama}</div>
-                      <div className="text-[10.5px] text-[#64748b] tabular-nums">
+                      <div className="font-bold text-[#1C1917]">{st.nama}</div>
+                      <div className="text-[10.5px] text-[#78716C] tabular-nums">
                         NISN: {st.nisn} · {st.gender} · {st.usia} thn · {st.tglLahir || '—'}
                       </div>
                     </td>
                     <td className="py-2.5 px-4">
-                      <div className="font-semibold text-[#1e293b] flex items-center gap-1">
-                        <Building2 className="w-3.5 h-3.5 text-[#0059a4]" />
+                      <div className="font-semibold text-[#1C1917] flex items-center gap-1">
+                        <Building2 className="w-3.5 h-3.5 text-[#0E4172]" />
                         {sch?.nama || st.schoolNpsn}
                       </div>
-                      <div className="text-[10.5px] text-[#64748b]">
+                      <div className="text-[10.5px] text-[#78716C]">
                         Kec. {sch?.kecamatan}, {sch?.kabupaten}
                       </div>
                     </td>
                     <td className="py-2.5 px-4 tabular-nums">
-                      <div className="font-bold text-[#0059a4]">{st.kelas}</div>
-                      <div className="text-[10.5px] text-[#64748b]">{st.tahunAjaran} · {st.statusSiswa || 'Aktif'}</div>
+                      <div className="font-bold text-[#0E4172]">{st.kelas}</div>
+                      <div className="text-[10.5px] text-[#78716C]">{st.tahunAjaran} · {st.statusSiswa || 'Aktif'}</div>
                     </td>
-                    <td className="py-2.5 px-4 text-[11px] text-[#475569]">
+                    <td className="py-2.5 px-4 text-[11px] text-[#57534E]">
                       <div>Ayah: {st.namaAyah || '—'} ({st.isAlm ? 'Almarhum' : st.pekerjaanOrtu})</div>
                       <div>Ibu: {st.namaIbu || '—'} ({st.pekerjaanIbu || 'IRT'})</div>
                     </td>
