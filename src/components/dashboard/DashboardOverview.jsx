@@ -37,6 +37,7 @@ export default function DashboardOverview() {
     tahap,
     kantongDana,
     setKantongDana,
+    featureFlags,
   } = useApp();
 
   const pendingDonations = donations.filter((d) => d.verifikasiKeuangan !== 'Terverifikasi Keuangan');
@@ -383,7 +384,9 @@ export default function DashboardOverview() {
           </div>
 
           <div className="space-y-3">
-            {Object.entries(bucketTotals).map(([key, amount]) => {
+            {Object.entries(bucketTotals)
+              .filter(([key]) => featureFlags.enableZakatAndGeneral || (key !== 'ZAKAT' && key !== 'DONASI_UMUM'))
+              .map(([key, amount]) => {
               const pct = totalCollected > 0 ? Math.round((amount / totalCollected) * 100) : 0;
               const info = BUCKET_LABELS[key];
               const isSelected = kantongDana === key;

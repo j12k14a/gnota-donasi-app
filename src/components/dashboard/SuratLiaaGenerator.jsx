@@ -8,7 +8,7 @@ import SuratLiaaModal from '../modals/SuratLiaaModal';
 import { FileCheck2, Lock, Printer, FileDown, Send, Plus, X, Mail } from 'lucide-react';
 
 export default function SuratLiaaGenerator() {
-  const { liaaList, schools, donors, students, showToast } = useApp();
+  const { liaaList, schools, donors, students, recordLiaaDelivery, showToast } = useApp();
   const [previewLiaa, setPreviewLiaa] = useState(null);
   const [modalState, setModalState] = useState({ open: false, mode: 'create', liaa: null });
 
@@ -89,9 +89,9 @@ export default function SuratLiaaGenerator() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
                 <GnotaButton size="xs" variant="secondary" onClick={() => setPreviewLiaa(liaa)}>
-                  <FileCheck2 className="w-3 h-3" /> Preview 2 Halaman
+                  <FileCheck2 className="w-3 h-3" /> Preview
                 </GnotaButton>
                 <GnotaButton
                   size="xs"
@@ -99,7 +99,7 @@ export default function SuratLiaaGenerator() {
                   disabled={!liaa.e2Verified}
                   onClick={() => handlePrint(liaa)}
                 >
-                  <Printer className="w-3 h-3" /> Cetak LIAA
+                  <Printer className="w-3 h-3" /> Cetak
                 </GnotaButton>
                 <GnotaButton
                   size="xs"
@@ -107,16 +107,50 @@ export default function SuratLiaaGenerator() {
                   disabled={!liaa.e2Verified}
                   onClick={() => handleDownloadPdf(liaa)}
                 >
-                  <FileDown className="w-3 h-3" /> Download PDF
+                  <FileDown className="w-3 h-3" /> PDF
+                </GnotaButton>
+                <GnotaButton
+                  size="xs"
+                  variant="secondary"
+                  disabled={!liaa.e2Verified}
+                  onClick={() =>
+                    recordLiaaDelivery({
+                      liaaId: liaa.id,
+                      channel: 'Email',
+                      recipient: liaa.donorEmail || liaa.donorNama,
+                    })
+                  }
+                >
+                  <Mail className="w-3 h-3" /> Kirim Email
+                </GnotaButton>
+                <GnotaButton
+                  size="xs"
+                  variant="secondary"
+                  disabled={!liaa.e2Verified}
+                  onClick={() =>
+                    recordLiaaDelivery({
+                      liaaId: liaa.id,
+                      channel: 'WhatsApp',
+                      recipient: liaa.donorNama,
+                    })
+                  }
+                >
+                  <Send className="w-3 h-3" /> Kirim WA
                 </GnotaButton>
                 <GnotaButton
                   size="xs"
                   variant="primary"
                   onClick={() => setModalState({ open: true, mode: 'edit', liaa })}
                 >
-                  <Send className="w-3 h-3" /> Terbitkan / Kirim
+                  Kelola
                 </GnotaButton>
               </div>
+              {liaa.deliveryLogs?.length > 0 && (
+                <div className="pt-2 border-t border-[#ECE8DF] text-[10.5px] text-[#57534E]">
+                  Riwayat kirim terakhir: <strong>{liaa.deliveryLogs[0].channel}</strong> ke{' '}
+                  {liaa.deliveryLogs[0].recipient} ({liaa.deliveryLogs[0].sentAt})
+                </div>
+              )}
             </div>
           );
         })}

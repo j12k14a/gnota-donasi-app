@@ -17,6 +17,7 @@ import SuratLiaaGenerator from './components/dashboard/SuratLiaaGenerator';
 import RekonsiliasiView from './components/dashboard/RekonsiliasiView';
 import HistoryPenyaluranView from './components/dashboard/HistoryPenyaluranView';
 import { TarifTaView, PejabatTemplateView, AuditLogView } from './components/dashboard/SettingsAndAuditView';
+import StaffAuthGate from './components/auth/StaffAuthGate';
 import { CheckCircle2, Info, AlertTriangle } from 'lucide-react';
 
 export default function App() {
@@ -80,21 +81,23 @@ export default function App() {
           <PortalView />
         </div>
       ) : (
-        <div className="min-h-[100dvh] bg-[#F6F5F0]">
-          <DashboardSidebar
-            mobileOpen={mobileNavOpen}
-            onCloseMobile={closeMobileNav}
-          />
-          <div className="lg:pl-[260px] min-h-[100dvh] flex flex-col min-w-0">
-            <TopContextBar onOpenMobileNav={openMobileNav} />
-            <main
-              id="main-content"
-              className="flex-1 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-7 max-w-[1400px] w-full mx-auto pb-[max(2rem,env(safe-area-inset-bottom))]"
-            >
-              {renderDashboardContent()}
-            </main>
+        <StaffAuthGate>
+          <div className="min-h-[100dvh] bg-[#F6F5F0]">
+            <DashboardSidebar
+              mobileOpen={mobileNavOpen}
+              onCloseMobile={closeMobileNav}
+            />
+            <div className="lg:pl-[260px] min-h-[100dvh] flex flex-col min-w-0">
+              <TopContextBar onOpenMobileNav={openMobileNav} />
+              <main
+                id="main-content"
+                className="flex-1 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-7 max-w-[1400px] w-full mx-auto pb-[max(2rem,env(safe-area-inset-bottom))]"
+              >
+                {renderDashboardContent()}
+              </main>
+            </div>
           </div>
-        </div>
+        </StaffAuthGate>
       )}
 
       {toast && (

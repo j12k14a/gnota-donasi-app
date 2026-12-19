@@ -1,20 +1,87 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { TAHUN_AJARAN_CONFIG, OFFICIAL_SIGNATORIES } from '../../data/mockGnotaData';
+import { STAFF_ROLES } from '../../config/featureFlags';
 import { formatRupiah } from '../../utils/sopValidators';
 import { StatusBadge } from '../ui/GnotaPrimitives';
-import { Lock, ShieldCheck, History, Search } from 'lucide-react';
+import { Lock, ShieldCheck, History, Search, Sliders } from 'lucide-react';
 
 export function TarifTaView() {
+  const { featureFlags, toggleFeatureFlag, staffSession } = useApp();
+  const isSuperAdmin = staffSession.role === 'SUPER_ADMIN';
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div>
         <h1 className="font-editorial text-[22px] sm:text-[25px] font-semibold text-[#1C1917] leading-tight">
-          Pengaturan Tarif &amp; Tahun Ajaran
+          Pengaturan Tarif, Tahun Ajaran &amp; Keputusan Terbuka
         </h1>
         <p className="text-[12.5px] text-[#57534E] mt-0.5">
-          Tarif unit per Tahun Ajaran dikunci secara permanen setelah tahap penyaluran dimulai untuk menjamin konsistensi akuntansi.
+          Tarif unit per Tahun Ajaran dikunci secara permanen setelah tahap penyaluran dimulai, ditambah sakelar konfigurasi global untuk poin keputusan terbuka PRD.
         </p>
+      </div>
+
+      {/* Panel Feature Flags Global (Keputusan Terbuka PRD v0.3) */}
+      <div className="bg-white border border-[#E6E2D8] rounded-[10px] p-4 sm:p-5 shadow-1 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE8DF] pb-3">
+          <div className="flex items-center gap-2">
+            <Sliders className="w-4 h-4 text-[#0E4172]" />
+            <h2 className="text-[14px] font-bold text-[#1C1917]">
+              Sakelar Fitur Global (Keputusan Terbuka PRD)
+            </h2>
+          </div>
+          <StatusBadge status={isSuperAdmin ? 'verified' : 'neutral'}>
+            {isSuperAdmin ? 'Aktif — Super Admin' : 'Read-Only (Khusus Super Admin)'}
+          </StatusBadge>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[12px]">
+          <label className="flex items-start justify-between gap-3 p-3.5 rounded-[8px] border border-[#ECE8DF] bg-[#FAF8F3] cursor-pointer">
+            <div>
+              <div className="font-bold text-[#1C1917]">Kantong Zakat &amp; Donasi Umum</div>
+              <div className="text-[11px] text-[#57534E] mt-0.5">
+                Menampilkan atau menyembunyikan opsi Zakat (0% Ops) &amp; Donasi Umum secara global di form, filter, dashboard, dan rincian cetak.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              disabled={!isSuperAdmin}
+              checked={featureFlags.enableZakatAndGeneral}
+              onChange={() => toggleFeatureFlag('enableZakatAndGeneral')}
+              className="mt-1 w-4 h-4 accent-[#0E4172] shrink-0"
+            />
+          </label>
+          <label className="flex items-start justify-between gap-3 p-3.5 rounded-[8px] border border-[#ECE8DF] bg-[#FAF8F3] cursor-pointer">
+            <div>
+              <div className="font-bold text-[#1C1917]">Simulasi Form Donasi Online (Portal Publik)</div>
+              <div className="text-[11px] text-[#57534E] mt-0.5">
+                Jika dimatikan (MVP murni), Portal Publik menampilkan panduan donasi manual &amp; kontak Tim Fundraising tanpa form checkout online.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              disabled={!isSuperAdmin}
+              checked={featureFlags.enableOnlineDonationPreview}
+              onChange={() => toggleFeatureFlag('enableOnlineDonationPreview')}
+              className="mt-1 w-4 h-4 accent-[#0E4172] shrink-0"
+            />
+          </label>
+        </div>
+      </div>
+
+      {/* Ringkasan RBAC Peran Staf */}
+      <div className="bg-white border border-[#E6E2D8] rounded-[10px] p-4 sm:p-5 shadow-1 space-y-3">
+        <div className="flex items-center justify-between border-b border-[#ECE8DF] pb-3">
+          <h2 className="text-[14px] font-bold text-[#1C1917]">Matriks Peran Staf (RBAC PRD)</h2>
+          <StatusBadge status="info">{STAFF_ROLES.length} Peran Terdaftar</StatusBadge>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-[12px]">
+          {STAFF_ROLES.map((r) => (
+            <div key={r.id} className="p-3 rounded-[8px] border border-[#ECE8DF] bg-[#FAF8F3]">
+              <div className="font-bold text-[#0E4172]">{r.label}</div>
+              <div className="text-[11px] text-[#57534E] mt-0.5">{r.desc}</div>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

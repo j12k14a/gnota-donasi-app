@@ -30,12 +30,15 @@ export default function PortalView() {
     tahunAjaran,
     urlVerifyCode,
     setUrlVerifyCode,
+    featureFlags,
     navigateTo,
     buildPageUrl,
   } = useApp();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [verifyModalOpen, setVerifyModalOpen] = useState(Boolean(urlVerifyCode));
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const [manualDonateInfoOpen, setManualDonateInfoOpen] = useState(false);
   const [verifyInput, setVerifyInput] = useState(urlVerifyCode || '');
   const [simTier, setSimTier] = useState('SD');
   const [simBucket, setSimBucket] = useState('RESTRICTED_AID');
@@ -68,6 +71,10 @@ export default function PortalView() {
 
   const openDonationModal = (config = null) => {
     setMobileMenuOpen(false);
+    if (!featureFlags.enableOnlineDonationPreview) {
+      setManualDonateInfoOpen(true);
+      return;
+    }
     setDonationModal({ open: true, config });
   };
 
@@ -163,6 +170,7 @@ export default function PortalView() {
             <a href="#paket-donasi" onClick={(e) => { e.preventDefault(); scrollToSection('paket-donasi'); }} className="hover:text-[#0E4172] transition-colors">Paket Donasi</a>
             <a href="#alur-sop" onClick={(e) => { e.preventDefault(); scrollToSection('alur-sop'); }} className="hover:text-[#0E4172] transition-colors">Alur Akuntabilitas</a>
             <a href="#history-web" onClick={(e) => { e.preventDefault(); scrollToSection('history-web'); }} className="hover:text-[#0E4172] transition-colors">History Penyaluran</a>
+            <button type="button" onClick={() => setLegalModalOpen(true)} className="hover:text-[#0E4172] transition-colors">Legal &amp; Privasi</button>
           </nav>
 
           <div className="hidden sm:flex items-center gap-2 shrink-0">
@@ -347,8 +355,12 @@ export default function PortalView() {
                   className="w-full px-3 py-2 border border-[#ECE8DF] rounded-[6px] text-[12.5px] font-semibold bg-white"
                 >
                   <option value="RESTRICTED_AID">Bantuan AA Reguler</option>
-                  <option value="ZAKAT">Zakat (0% Ops)</option>
-                  <option value="DONASI_UMUM">Donasi Umum</option>
+                  {featureFlags.enableZakatAndGeneral && (
+                    <>
+                      <option value="ZAKAT">Zakat (0% Ops)</option>
+                      <option value="DONASI_UMUM">Donasi Umum</option>
+                    </>
+                  )}
                 </select>
               </div>
               <div>
@@ -498,7 +510,10 @@ export default function PortalView() {
               <div className="text-[11px] text-[#A8B8CA]">Sistem Manajemen Donasi &amp; Akuntabilitas Penyaluran Pendidikan Indonesia</div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="button" onClick={() => setLegalModalOpen(true)} className="text-[#D8D3C8] hover:text-white font-medium underline underline-offset-2 transition-colors">
+              Kebijakan Privasi (UU PDP), Syarat &amp; Akreditasi
+            </button>
             <button type="button" onClick={() => navigateTo('dashboard', 'overview')} className="text-[#E9C46A] hover:text-white font-semibold transition-colors">
               Masuk Dashboard Staf →
             </button>
@@ -577,6 +592,77 @@ export default function PortalView() {
                   330/PP/YLGN-OTA/VIII/2026
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Informasi Donasi Manual (Saat Flag Simulasi Online Dimatikan / MVP PRD) */}
+      {manualDonateInfoOpen && (
+        <div className="fixed inset-0 z-50 bg-[#1C1917]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-[12px] shadow-2 border border-[#E6E2D8] w-full max-w-md overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#E6E2D8] flex items-center justify-between bg-[#FAF8F3]">
+              <h3 className="text-[14px] font-bold text-[#1C1917]">Saluran Donasi Resmi Yayasan GNOTA</h3>
+              <button type="button" onClick={() => setManualDonateInfoOpen(false)} className="p-1 text-[#78716C] hover:bg-[#EFECE4] rounded">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-[12.5px] text-[#1C1917]">
+              <p className="text-[#57534E] leading-relaxed">
+                Sesuai prosedur verifikasi Yayasan GNOTA, donasi transfer diverifikasi oleh Tim Keuangan sebelum Surat UTK &amp; Kuitansi diterbitkan oleh Tim Fundraising.
+              </p>
+              <div className="p-3.5 rounded-[8px] bg-[#FAF8F3] border border-[#E6E2D8] space-y-1">
+                <div className="font-bold text-[#0E4172]">Kontak Tim Fundraising GNOTA</div>
+                <div>Email: <strong>pusat@gn-ota.or.id</strong></div>
+                <div>Telepon: <strong>(021) 3900 900 (Hunting)</strong></div>
+                <div>Alamat: Kantor Taman A-9, Unit D, Mega Kuningan, Jakarta Selatan</div>
+              </div>
+              <div className="flex justify-end pt-1">
+                <GnotaButton size="sm" variant="primary" onClick={() => setManualDonateInfoOpen(false)}>
+                  Tutup
+                </GnotaButton>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Halaman Legal, UU PDP & Akreditasi (PRD FR-35) */}
+      {legalModalOpen && (
+        <div className="fixed inset-0 z-50 bg-[#1C1917]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-[12px] shadow-2 border border-[#E6E2D8] w-full max-w-2xl max-h-[88dvh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#E6E2D8] flex items-center justify-between bg-[#FAF8F3]">
+              <h3 className="font-editorial text-[17px] font-semibold text-[#1C1917]">
+                Legalitas, Akreditasi &amp; Kebijakan Privasi (UU PDP No. 27/2022)
+              </h3>
+              <button type="button" onClick={() => setLegalModalOpen(false)} className="p-1 text-[#78716C] hover:bg-[#EFECE4] rounded">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto space-y-4 text-[12.5px] text-[#44403C] leading-relaxed">
+              <div className="p-3.5 rounded-[8px] bg-[#EEF4FA] border border-[#C6DAEC]">
+                <div className="font-bold text-[#0E4172] mb-1">Akreditasi &amp; Legalitas Lembaga</div>
+                <p>
+                  Yayasan Lembaga Gerakan Nasional Orang Tua Asuh (YLGN-OTA) terakreditasi A oleh Kementerian Sosial Republik Indonesia. Seluruh dana bantuan disalurkan secara terpisah per kantong dana dan dilaporkan melalui Surat LIAA.
+                </p>
+              </div>
+              <div>
+                <div className="font-bold text-[#1C1917] mb-1">Kebijakan Privasi &amp; Perlindungan Data Anak (UU PDP)</div>
+                <p>
+                  Identitas pribadi Anak Asuh (NISN, nama lengkap, tanggal lahir, dan alamat orang tua) serta identitas Donatur/OTA bersifat rahasia internal dan tidak pernah dipublikasikan pada portal web terbuka. Laporan History Penyaluran hanya menampilkan data agregat per tahun ajaran dan wilayah.
+                </p>
+              </div>
+              <div>
+                <div className="font-bold text-[#1C1917] mb-1">Syarat &amp; Ketentuan Verifikasi Dokumen</div>
+                <p>
+                  Fitur pengecekan Kuitansi, UTK, dan Surat LIAA pada portal ini hanya menampilkan status keabsahan ringkas dengan nama donatur tersamarkan. Dokumen resmi yang telah diterbitkan tidak dapat diubah secara langsung; koreksi dilakukan melalui mekanisme pembatalan tercatat dan penerbitan ulang.
+                </p>
+              </div>
+            </div>
+            <div className="px-5 py-3 border-t border-[#E6E2D8] bg-[#FAF8F3] flex justify-end">
+              <GnotaButton size="sm" variant="primary" onClick={() => setLegalModalOpen(false)}>
+                Mengerti &amp; Tutup
+              </GnotaButton>
             </div>
           </div>
         </div>

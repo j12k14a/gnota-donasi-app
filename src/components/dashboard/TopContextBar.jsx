@@ -17,6 +17,7 @@ export default function TopContextBar({ onOpenMobileNav = () => {} }) {
     setTahap,
     kantongDana,
     setKantongDana,
+    featureFlags,
     formE2List,
     donations,
   } = useApp();
@@ -157,11 +158,15 @@ export default function TopContextBar({ onOpenMobileNav = () => {} }) {
                 onChange={(e) => setKantongDana(e.target.value)}
                 className="bg-transparent text-[12px] font-semibold text-[#1C1917] focus:outline-none pr-1"
               >
-                <option value="ALL">Semua 5 Kantong Dana</option>
+                <option value="ALL">Semua Kantong Dana</option>
                 <option value="RESTRICTED_AID">Kantong 1: Bantuan AA</option>
                 <option value="OPS_FEE">Kantong 2: Operasional</option>
-                <option value="ZAKAT">Kantong 3: Zakat (0% Ops)</option>
-                <option value="DONASI_UMUM">Kantong 4: Donasi Umum</option>
+                {featureFlags.enableZakatAndGeneral && (
+                  <>
+                    <option value="ZAKAT">Kantong 3: Zakat (0% Ops)</option>
+                    <option value="DONASI_UMUM">Kantong 4: Donasi Umum</option>
+                  </>
+                )}
                 <option value="SISA_OPS">Kantong 5: Sisa Dana Ops</option>
               </select>
             </div>
@@ -262,11 +267,15 @@ export default function TopContextBar({ onOpenMobileNav = () => {} }) {
               onChange={(e) => setKantongDana(e.target.value)}
               className="w-full bg-transparent text-[12px] font-semibold text-[#1C1917] focus:outline-none truncate"
             >
-              <option value="ALL">Semua 5 Kantong Dana</option>
+              <option value="ALL">Semua Kantong Dana</option>
               <option value="RESTRICTED_AID">Kantong 1: Bantuan AA</option>
               <option value="OPS_FEE">Kantong 2: Operasional</option>
-              <option value="ZAKAT">Kantong 3: Zakat (0% Ops)</option>
-              <option value="DONASI_UMUM">Kantong 4: Donasi Umum</option>
+              {featureFlags.enableZakatAndGeneral && (
+                <>
+                  <option value="ZAKAT">Kantong 3: Zakat (0% Ops)</option>
+                  <option value="DONASI_UMUM">Kantong 4: Donasi Umum</option>
+                </>
+              )}
               <option value="SISA_OPS">Kantong 5: Sisa Dana Ops</option>
             </select>
           </div>

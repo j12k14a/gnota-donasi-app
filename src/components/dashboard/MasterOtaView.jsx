@@ -18,8 +18,9 @@ import {
 } from 'lucide-react';
 
 export default function MasterOtaView() {
-  const { donors, donations } = useApp();
+  const { donors, donations, students } = useApp();
   const [expandedIds, setExpandedIds] = useState({ 'OTA-PAY-001': true });
+  const [historyDonorId, setHistoryDonorId] = useState(null);
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('ALL');
   const [otaModal, setOtaModal] = useState({ open: false, mode: 'create', donor: null });
@@ -29,8 +30,15 @@ export default function MasterOtaView() {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const normalizeCat = (k) => {
+    if (k === 'INDIVIDU' || k === 'PERORANGAN') return 'PERORANGAN';
+    if (k === 'CSR_LANGSUNG' || k === 'PAYROLL_UMBRELLA' || k === 'PERUSAHAAN') return 'PERUSAHAAN';
+    if (k === 'BADAN_ORGANISASI') return 'BADAN_ORGANISASI';
+    return k;
+  };
+
   const filteredDonors = donors.filter((d) => {
-    const matchCat = catFilter === 'ALL' || d.kategori === catFilter;
+    const matchCat = catFilter === 'ALL' || normalizeCat(d.kategori) === catFilter;
     const q = search.toLowerCase();
     const matchQ =
       !q ||
@@ -77,9 +85,9 @@ export default function MasterOtaView() {
           <div className="flex flex-wrap items-center gap-1.5">
             {[
               { id: 'ALL', label: 'Semua' },
-              { id: 'INDIVIDU', label: 'Individu' },
-              { id: 'CSR_LANGSUNG', label: 'CSR Perusahaan' },
-              { id: 'PAYROLL_UMBRELLA', label: 'Payroll Umbrella' },
+              { id: 'PERORANGAN', label: 'Perorangan' },
+              { id: 'PERUSAHAAN', label: 'Perusahaan / Payroll' },
+              { id: 'BADAN_ORGANISASI', label: 'Badan / Organisasi' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -174,17 +182,66 @@ export default function MasterOtaView() {
                         >
                           <Edit3 className="w-3 h-3" /> Profil OTA
                         </GnotaButton>
-                        {linkedTrx && (
-                          <GnotaButton
-                            size="xs"
-                            variant="ghost"
-                            onClick={() => setEditDonation(linkedTrx)}
-                          >
-                            <Wallet className="w-3 h-3" /> Donasi
-                          </GnotaButton>
-                        )}
+                        <GnotaButton
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => setHistoryDonorId((prev) => (prev === d.canonicalId ? null : d.canonicalId))}
+                        >
+                          <Wallet className="w-3 h-3" /> Riwayat
+                        </GnotaButton>
                       </td>
                     </tr>
+
+                    {historyDonorId === d.canonicalId && (
+                      <tr className="bg-[#EEF4FA]/50 text-[11.5px]">
+                        <td colSpan={6} className="px-6 py-3 border-t border-[#ECE8DF]">
+                          {(() => {
+                            const donorTrx = donations.filter((trx) => trx.donorCanonicalId === d.canonicalId);
+                            const donorStudents = students.filter(
+                              (st) => st.allocatedDonorId === d.canonicalId || st.allocatedCode === d.kodeAlokasi
+                            );
+                            return (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                  <div className="font-bold text-[#0E4172] mb-1">
+                                    Riwayat Donasi ({donorTrx.length} Transaksi)
+                                  </div>
+                                  {donorTrx.length === 0 ? (
+                                    <div className="text-[#78716C]">Belum ada transaksi donasi tercatat.</div>
+                                  ) : (
+                                    <ul className="space-y-1 tabular-nums">
+                                      {donorTrx.map((t) => (
+                                        <li key={t.id} className="flex justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-[#ECE8DF]">
+                                          <span>{t.kuitansiNo} · {t.tanggal}</span>
+                                          <span className="font-bold text-[#166534]">{formatRupiah(t.grossNominal)}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                                <div>
+                                  <div className="font-bold text-[#0E4172] mb-1">
+                                    Anak Asuh Terkait ({donorStudents.length} Siswa)
+                                  </div>
+                                  {donorStudents.length === 0 ? (
+                                    <div className="text-[#78716C]">Belum ada anak asuh teralokasi ke OTA ini.</div>
+                                  ) : (
+                                    <ul className="space-y-1">
+                                      {donorStudents.map((st) => (
+                                        <li key={st.id} className="flex justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-[#ECE8DF]">
+                                          <span className="font-medium text-[#1C1917]">{st.nama} ({st.kelas})</span>
+                                          <span className="text-[#78716C] tabular-nums">{st.schoolNpsn}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })()}
+                        </td>
+                      </tr>
+                    )}
 
                     {hasChildren &&
                       isOpen &&

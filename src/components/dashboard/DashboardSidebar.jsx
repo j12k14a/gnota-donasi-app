@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { STAFF_ROLES } from '../../config/featureFlags';
 import {
   LayoutDashboard,
   FileSpreadsheet,
@@ -19,6 +20,7 @@ import {
   Activity,
   ExternalLink,
   X,
+  Lock,
 } from 'lucide-react';
 
 export const MENU_GROUPS = [
@@ -61,7 +63,17 @@ export const MENU_GROUPS = [
 ];
 
 export default function DashboardSidebar({ mobileOpen = false, onCloseMobile = () => {} }) {
-  const { dashboardTab, navigateTo, buildPageUrl, formE2List, memos, donations } = useApp();
+  const {
+    dashboardTab,
+    navigateTo,
+    buildPageUrl,
+    formE2List,
+    memos,
+    donations,
+    staffSession,
+    switchStaffRole,
+    logoutStaff,
+  } = useApp();
 
   const lateE2Count = formE2List.filter((e) => e.status === 'SLA Terlambat (>30 Hari)').length;
   const blockedE2Count = formE2List.filter((e) => e.status === 'Tidak Kembali (Blokir)').length;
@@ -226,8 +238,32 @@ export default function DashboardSidebar({ mobileOpen = false, onCloseMobile = (
         ))}
       </nav>
 
-      {/* Fixed Bottom Portal Link */}
-      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#E6E2D8] bg-[#F4F1EA] shrink-0">
+      {/* Fixed Bottom Role Switcher & Portal Link */}
+      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#E6E2D8] bg-[#F4F1EA] shrink-0 space-y-2">
+        <div className="flex items-center gap-1.5">
+          <select
+            aria-label="Pilih Peran Staf (RBAC)"
+            value={staffSession.role}
+            onChange={(e) => switchStaffRole(e.target.value)}
+            className="flex-1 min-w-0 px-2 py-1.5 rounded-[6px] bg-white border border-[#DFDBD0] text-[11px] font-semibold text-[#1C1917] truncate"
+          >
+            {STAFF_ROLES.map((r) => (
+              <option key={r.id} value={r.id}>
+                Peran: {r.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={logoutStaff}
+            title="Kunci Sesi / Uji Login 2FA"
+            aria-label="Kunci sesi staf"
+            className="p-1.5 rounded-[6px] bg-white border border-[#DFDBD0] hover:border-[#9F2B2B]/50 hover:text-[#9F2B2B] text-[#57534E] transition-colors shrink-0"
+          >
+            <Lock className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
         <a
           href={buildPageUrl({ page: 'portal' })}
           onClick={(e) => {

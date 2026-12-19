@@ -43,6 +43,7 @@ export default {
           'border-strong': '#C8C1B4',
           gold: '#B7791F',
           'gold-soft': '#FDF6E9',
+          'accent-blue': '#1C6AB3',
           verified: '#166534',
           'verified-bg': '#ECF7F0',
           warning: '#9A5B13',

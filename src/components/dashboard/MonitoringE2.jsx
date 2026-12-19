@@ -4,11 +4,13 @@ import { formatRupiah } from '../../utils/gnotaMath';
 import { printFormE2Kosong } from '../../utils/documentExport';
 import { StatusBadge, GnotaButton } from '../ui/GnotaPrimitives';
 import FormE2Modal from '../modals/FormE2Modal';
-import { Printer, ClipboardCheck, AlertTriangle, CheckCircle2, Camera, FileText, Receipt } from 'lucide-react';
+import { Printer, ClipboardCheck, AlertTriangle, CheckCircle2, Camera, FileText, Receipt, ShieldCheck, X } from 'lucide-react';
 
 export default function MonitoringE2() {
-  const { formE2List, schools, students, donors, showToast } = useApp();
+  const { formE2List, schools, students, donors, can, overrideSchoolBlacklist, showToast } = useApp();
   const [editingE2, setEditingE2] = useState(null);
+  const [overrideTarget, setOverrideTarget] = useState(null);
+  const [overrideReason, setOverrideReason] = useState('');
 
   const verifiedCount = formE2List.filter((e) => e.status === 'Terverifikasi').length;
   const blockedCount = formE2List.filter((e) => e.status === 'Tidak Kembali (Blokir)').length;
@@ -122,6 +124,18 @@ export default function MonitoringE2() {
                       <GnotaButton size="xs" variant="primary" onClick={() => setEditingE2(row)}>
                         <ClipboardCheck className="w-3 h-3" /> Proses LPJ
                       </GnotaButton>
+                      {row.status === 'Tidak Kembali (Blokir)' && can('override:blacklist') && (
+                        <GnotaButton
+                          size="xs"
+                          variant="secondary"
+                          onClick={() => {
+                            setOverrideTarget(row);
+                            setOverrideReason('');
+                          }}
+                        >
+                          <ShieldCheck className="w-3 h-3" /> Pengecualian
+                        </GnotaButton>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -136,6 +150,46 @@ export default function MonitoringE2() {
         initialE2={editingE2}
         onClose={() => setEditingE2(null)}
       />
+
+      {overrideTarget && (
+        <div className="fixed inset-0 z-50 bg-[#1C1917]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E6E2D8] rounded-[12px] shadow-2 max-w-md w-full p-5 space-y-4 text-[12.5px]">
+            <div className="flex items-center justify-between border-b border-[#ECE8DF] pb-3">
+              <h3 className="font-bold text-[#0E4172] text-[14px]">Pengecualian Blokir Sekolah (FR-25)</h3>
+              <button type="button" onClick={() => setOverrideTarget(null)} className="p-1 text-[#78716C] hover:bg-[#F2EFE8] rounded">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[#57534E]">
+              Membuka blokir <strong>{overrideTarget.schoolNama}</strong> agar dapat mengikuti alokasi tahun berikutnya. Alasan wajib dicatat di Audit Log.
+            </p>
+            <textarea
+              rows={3}
+              value={overrideReason}
+              onChange={(e) => setOverrideReason(e.target.value)}
+              placeholder="Contoh: Sekolah telah menyusulkan bukti fisik via kurir / persetujuan Ketua..."
+              className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px] text-[12px]"
+            />
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#ECE8DF]">
+              <GnotaButton size="sm" variant="secondary" onClick={() => setOverrideTarget(null)}>
+                Batal
+              </GnotaButton>
+              <GnotaButton
+                size="sm"
+                variant="primary"
+                disabled={!overrideReason.trim()}
+                onClick={() => {
+                  overrideSchoolBlacklist({ schoolNpsn: overrideTarget.schoolNpsn, reason: overrideReason });
+                  setOverrideTarget(null);
+                  setOverrideReason('');
+                }}
+              >
+                Simpan Pengecualian
+              </GnotaButton>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

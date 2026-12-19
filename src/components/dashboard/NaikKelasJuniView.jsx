@@ -20,7 +20,9 @@ export default function NaikKelasJuniView() {
     schools,
     students,
     distributionHistory,
+    classPromotions,
     runJuneGradePromotion,
+    rollbackJunePromotion,
     navigateTo,
   } = useApp();
 
@@ -230,6 +232,40 @@ export default function NaikKelasJuniView() {
           </table>
         </div>
       </div>
+
+      {/* Riwayat Batch Naik Kelas & Rollback (PRD FR-33) */}
+      {classPromotions.length > 0 && (
+        <div className="bg-white border border-[#E6E2D8] rounded-[10px] shadow-1 overflow-hidden">
+          <div className="px-4 py-3 bg-[#FAF8F3] border-b border-[#E6E2D8] flex items-center justify-between">
+            <h2 className="text-[13px] font-bold text-[#1C1917]">Riwayat Batch Naik Kelas &amp; Pembatalan (Rollback)</h2>
+            <span className="text-[11px] text-[#78716C] tabular-nums">{classPromotions.length} Batch</span>
+          </div>
+          <div className="divide-y divide-[#ECE8DF] text-[12px]">
+            {classPromotions.map((batch) => (
+              <div key={batch.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="font-bold text-[#1C1917] tabular-nums">
+                    {batch.id} · {batch.fromTa} → {batch.toTa}
+                  </div>
+                  <div className="text-[11px] text-[#57534E]">
+                    Oleh {batch.executedBy} ({batch.executedAt}) · {batch.promotedCount} naik kelas, {batch.graduatedCount} lulus
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusBadge status={batch.status === 'Dibatalkan' ? 'warning' : 'verified'}>
+                    {batch.status}
+                  </StatusBadge>
+                  {batch.status !== 'Dibatalkan' && (
+                    <GnotaButton size="xs" variant="danger" onClick={() => rollbackJunePromotion(batch.id)}>
+                      <RefreshCw className="w-3 h-3" /> Rollback Batch
+                    </GnotaButton>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

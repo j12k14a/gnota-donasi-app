@@ -8,7 +8,7 @@ import { GnotaButton, GnotaInput, StatusBadge } from '../ui/GnotaPrimitives';
 import { Plus, Edit3, Users, ShieldCheck } from 'lucide-react';
 
 export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonation = null, onClose, onOpenPrint }) {
-  const { donors, donations, tahunAjaran, tahap, commitDonasiUtk } = useApp();
+  const { donors, donations, tahunAjaran, tahap, featureFlags, commitDonasiUtk } = useApp();
 
   const buildInitial = () => {
     if (mode === 'edit' && initialDonation) {
@@ -245,8 +245,12 @@ export default function DonasiUtkModal({ isOpen, mode = 'create', initialDonatio
               className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white"
             >
               <option value="RESTRICTED_AID">{BUCKET_LABELS.RESTRICTED_AID.short}</option>
-              <option value="ZAKAT">{BUCKET_LABELS.ZAKAT.short} (0% Ops)</option>
-              <option value="DONASI_UMUM">{BUCKET_LABELS.DONASI_UMUM.short}</option>
+              {featureFlags.enableZakatAndGeneral && (
+                <>
+                  <option value="ZAKAT">{BUCKET_LABELS.ZAKAT.short} (0% Ops)</option>
+                  <option value="DONASI_UMUM">{BUCKET_LABELS.DONASI_UMUM.short}</option>
+                </>
+              )}
             </select>
           </div>
           <GnotaInput

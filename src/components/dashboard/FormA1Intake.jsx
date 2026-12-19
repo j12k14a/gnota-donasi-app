@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { aggregateFormASummary, validateStudentRow, formatRupiah } from '../../utils/sopValidators';
+import { parseStudentCsvText, downloadCsvTemplateFormA1, exportPusatDataExcel3Sheets } from '../../utils/excelHelper';
 import { StatusBadge, GnotaButton } from '../ui/GnotaPrimitives';
 import FormA1Modal from '../modals/FormA1Modal';
 import {
@@ -11,12 +12,16 @@ import {
   MapPin,
   Lock,
   Upload,
+  FileSpreadsheet,
+  X,
 } from 'lucide-react';
 
 export default function FormA1Intake() {
-  const { schools, students, tahunAjaran, commitFormA1, navigateTo, showToast } = useApp();
+  const { schools, students, donors, tahunAjaran, commitFormA1, navigateTo, showToast } = useApp();
   const [selectedNpsn, setSelectedNpsn] = useState(schools[0]?.npsn || '20300412');
   const [modalState, setModalState] = useState({ open: false, mode: 'create', school: null });
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importPreview, setImportPreview] = useState({ rows: [], errors: [], fileName: '' });
 
   const activeSchool = schools.find((s) => s.npsn === selectedNpsn) || schools[0];
   const schoolStudents = useMemo(
@@ -73,6 +78,39 @@ export default function FormA1Intake() {
     });
   };
 
+  const handleCsvUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !activeSchool) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const parsed = parseStudentCsvText(String(ev.target?.result || ''), schoolStudents, activeSchool, tahunAjaran);
+      setImportPreview({ ...parsed, fileName: file.name });
+    };
+    reader.readAsText(file);
+  };
+
+  const handleCommitImport = () => {
+    if (!activeSchool) return;
+    const validRows = importPreview.rows
+      .filter((r) => r._validation?.status !== 'ERROR')
+      .map(({ _validation, ...clean }) => clean);
+    if (validRows.length === 0) {
+      showToast('Tidak ada baris valid untuk diimpor.', 'warning');
+      return;
+    }
+    commitFormA1({
+      mode: 'edit',
+      schoolRecord: activeSchool,
+      studentRows: [...schoolStudents, ...validRows],
+      diffSummary: {
+        before: { students: schoolStudents.length },
+        after: { students: schoolStudents.length + validRows.length, source: importPreview.fileName },
+      },
+    });
+    setImportModalOpen(false);
+    setImportPreview({ rows: [], errors: [], fileName: '' });
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -81,10 +119,20 @@ export default function FormA1Intake() {
             Usulan Sekolah &amp; Input Form A-1 (Pusat Data)
           </h1>
           <p className="text-[12.5px] text-[#57534E] mt-0.5">
-            Pencatatan data sekolah dengan Referensi Master Wilayah tetap, validasi anti-duplikat NISN, pemblokiran penerima PIP/PKH, dan auto-agregasi Form A.
+            Pencatatan data sekolah dengan Referensi Master Wilayah tetap, validasi anti-duplikat NISN, pemblokiran penerima beasiswa lain, dan impor/ekspor Excel.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <GnotaButton
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              exportPusatDataExcel3Sheets({ schools, students, donors, tahunAjaran });
+              showToast('Workbook Excel 3 Sheet (Rekap, Sekolah Penerima, Daftar OTA) diunduh.', 'success');
+            }}
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" /> Ekspor Excel 3 Sheet
+          </GnotaButton>
           <GnotaButton variant="secondary" size="sm" onClick={() => navigateTo('dashboard', 'master-wilayah')}>
             <MapPin className="w-3.5 h-3.5" /> Lihat Master Wilayah
           </GnotaButton>
@@ -142,8 +190,11 @@ export default function FormA1Intake() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <GnotaButton size="xs" variant="secondary" onClick={handleSimulateImport}>
-                  <Upload className="w-3 h-3" /> Simulasi Baris Excel
+                <GnotaButton size="xs" variant="secondary" onClick={() => setImportModalOpen(true)}>
+                  <Upload className="w-3 h-3" /> Impor CSV / Excel
+                </GnotaButton>
+                <GnotaButton size="xs" variant="ghost" onClick={handleSimulateImport}>
+                  + Baris Contoh
                 </GnotaButton>
                 <GnotaButton
                   size="xs"
@@ -300,6 +351,89 @@ export default function FormA1Intake() {
         initialSchool={modalState.school}
         onClose={() => setModalState({ open: false, mode: 'create', school: null })}
       />
+
+      {/* Modal Impor CSV / Excel Form A-1 (PRD FR-12) */}
+      {importModalOpen && (
+        <div className="fixed inset-0 z-50 bg-[#1C1917]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E6E2D8] rounded-[12px] shadow-2 max-w-2xl w-full max-h-[88dvh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#E6E2D8] flex items-center justify-between bg-[#FAF8F3]">
+              <div>
+                <h3 className="font-bold text-[#1C1917] text-[14px]">Impor Massal Siswa Form A-1 (CSV / Excel)</h3>
+                <p className="text-[11px] text-[#78716C]">Sekolah target: {activeSchool?.nama} ({activeSchool?.jenjang})</p>
+              </div>
+              <button type="button" onClick={() => setImportModalOpen(false)} className="p-1 text-[#78716C] hover:bg-[#F2EFE8] rounded">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto space-y-4 text-[12px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-[8px] bg-[#FAF8F3] border border-[#E6E2D8]">
+                <input
+                  type="file"
+                  accept=".csv,.txt"
+                  onChange={handleCsvUpload}
+                  className="text-[12px]"
+                />
+                <GnotaButton size="xs" variant="secondary" onClick={downloadCsvTemplateFormA1}>
+                  Unduh Template CSV
+                </GnotaButton>
+              </div>
+
+              {importPreview.errors.length > 0 && (
+                <div className="p-3 rounded-[8px] bg-[#FCF0F0] border border-[#F0C2C2] text-[#9F2B2B] space-y-1">
+                  <div className="font-bold">Baris Ditolak Validasi SOP ({importPreview.errors.length}):</div>
+                  <ul className="list-disc pl-4 text-[11px]">
+                    {importPreview.errors.map((err, i) => (
+                      <li key={i}>{err}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {importPreview.rows.length > 0 && (
+                <div className="border border-[#E6E2D8] rounded-[8px] overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-[11.5px]">
+                    <thead className="bg-[#FAF8F3] border-b border-[#ECE8DF] text-[#78716C]">
+                      <tr>
+                        <th className="py-2 px-3">NISN</th>
+                        <th className="py-2 px-3">Nama</th>
+                        <th className="py-2 px-3">Kelas</th>
+                        <th className="py-2 px-3">Status Validasi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ECE8DF]">
+                      {importPreview.rows.map((r) => (
+                        <tr key={r.id}>
+                          <td className="py-1.5 px-3 tabular-nums">{r.nisn}</td>
+                          <td className="py-1.5 px-3 font-semibold">{r.nama}</td>
+                          <td className="py-1.5 px-3">{r.kelas}</td>
+                          <td className="py-1.5 px-3">
+                            <StatusBadge status={r._validation?.status === 'ERROR' ? 'danger' : r._validation?.status === 'WARNING' ? 'warning' : 'verified'}>
+                              {r._validation?.status || 'VERIFIED'}
+                            </StatusBadge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            <div className="px-5 py-3 border-t border-[#E6E2D8] bg-[#FAF8F3] flex justify-end gap-2">
+              <GnotaButton size="sm" variant="secondary" onClick={() => setImportModalOpen(false)}>
+                Tutup
+              </GnotaButton>
+              <GnotaButton
+                size="sm"
+                variant="primary"
+                disabled={importPreview.rows.filter((r) => r._validation?.status !== 'ERROR').length === 0}
+                onClick={handleCommitImport}
+              >
+                Impor Baris Valid ({importPreview.rows.filter((r) => r._validation?.status !== 'ERROR').length})
+              </GnotaButton>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

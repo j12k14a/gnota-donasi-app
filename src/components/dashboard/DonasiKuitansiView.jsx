@@ -10,7 +10,8 @@ import {
   Printer,
   FileDown,
   Image as ImageIcon,
-  Edit3,
+  Ban,
+  RotateCcw,
   Plus,
   ShieldCheck,
   CheckCircle2,
@@ -20,11 +21,13 @@ import {
 } from 'lucide-react';
 
 export default function DonasiKuitansiView() {
-  const { donations, donors, kantongDana, verifyDonationKeuangan, showToast } = useApp();
+  const { donations, donors, kantongDana, verifyDonationKeuangan, voidDonation, recordDocumentPrint, showToast } = useApp();
   const [search, setSearch] = useState('');
   const [verifyFilter, setVerifyFilter] = useState('ALL');
   const [selectedDonation, setSelectedDonation] = useState(null);
   const [modalState, setModalState] = useState({ open: false, mode: 'create', donation: null });
+  const [voidTarget, setVoidTarget] = useState(null);
+  const [voidReason, setVoidReason] = useState('');
 
   const filtered = donations.filter((d) => {
     const matchBucket = kantongDana === 'ALL' || d.bucket === kantongDana;
@@ -55,19 +58,29 @@ export default function DonasiKuitansiView() {
   const handlePrint = async (row) => {
     const dn = donors.find((d) => d.canonicalId === row.donorCanonicalId);
     await printUtkKuitansi(row, dn);
+    recordDocumentPrint({ docType: 'UTK', docId: row.id, docNo: row.utkNo });
     showToast(`Membuka dialog cetak A4 untuk ${row.kuitansiNo}.`, 'info');
   };
 
   const handleDownloadPdf = async (row) => {
     const dn = donors.find((d) => d.canonicalId === row.donorCanonicalId);
     await downloadUtkKuitansiPDF(row, dn);
+    recordDocumentPrint({ docType: 'KUITANSI', docId: row.id, docNo: row.kuitansiNo });
     showToast(`PDF Surat UTK & Kuitansi (${row.kuitansiNo}) berhasil diunduh.`, 'success');
   };
 
   const handleDownloadPng = async (row) => {
     const dn = donors.find((d) => d.canonicalId === row.donorCanonicalId);
     await downloadKuitansiPNG(row, dn);
+    recordDocumentPrint({ docType: 'KUITANSI', docId: row.id, docNo: row.kuitansiNo });
     showToast(`Gambar PNG Kuitansi (${row.kuitansiNo}) berhasil diunduh.`, 'success');
+  };
+
+  const handleConfirmVoid = () => {
+    if (!voidTarget) return;
+    voidDonation({ donationId: voidTarget.id, reason: voidReason });
+    setVoidTarget(null);
+    setVoidReason('');
   };
 
   return (
@@ -161,19 +174,44 @@ export default function DonasiKuitansiView() {
             <tbody className="divide-y divide-[#ECE8DF]">
               {filtered.map((row) => {
                 const isVerified = row.verifikasiKeuangan === 'Terverifikasi Keuangan';
+                const isVoided = row.prdStatus === 'dibatalkan';
                 return (
-                  <tr key={row.id} className="hover:bg-[#EEF4FA]/40">
+                  <tr key={row.id} className={isVoided ? 'bg-[#FCF0F0]/50 opacity-75' : 'hover:bg-[#EEF4FA]/40'}>
                     <td className="py-3 px-4 tabular-nums">
-                      <div className="font-bold text-[#0E4172]">{row.kuitansiNo}</div>
+                      <div className={`font-bold ${isVoided ? 'line-through text-[#9F2B2B]' : 'text-[#0E4172]'}`}>
+                        {row.kuitansiNo}
+                      </div>
                       <div className="text-[10.5px] text-[#78716C]">UTK: {row.utkNo}</div>
-                      <div className="text-[10px] text-[#78716C]">{row.tanggal}</div>
+                      <div className="text-[10px] text-[#78716C] flex items-center gap-1.5 mt-0.5">
+                        <span>{row.tanggal}</span>
+                        {row.printLogs?.length > 0 && (
+                          <span className="px-1 py-0.2 rounded bg-[#F2EFE8] text-[#57534E] font-mono">
+                            {row.printLogs[0].version} ({row.printLogs.length}× cetak)
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-bold text-[#1C1917]">{row.donorNama}</div>
                       <div className="text-[11px] text-[#78716C] mt-0.5">{row.keterangan || '—'}</div>
-                      <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#EEF4FA] text-[#0E4172] font-bold text-[10px]">
-                        Kode: {row.kodeAlokasi}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1 mt-1">
+                        <span className="px-1.5 py-0.5 rounded bg-[#EEF4FA] text-[#0E4172] font-bold text-[10px]">
+                          Kode: {row.kodeAlokasi}
+                        </span>
+                        <StatusBadge
+                          status={
+                            isVoided
+                              ? 'danger'
+                              : row.prdStatus === 'teralokasi'
+                                ? 'verified'
+                                : row.prdStatus === 'sebagian teralokasi'
+                                  ? 'info'
+                                  : 'neutral'
+                          }
+                        >
+                          {row.prdStatus || 'diinput'}
+                        </StatusBadge>
+                      </div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-[#1C1917]">Jenjang {row.tier}</div>
@@ -223,14 +261,28 @@ export default function DonasiKuitansiView() {
                         <GnotaButton size="xs" variant="ghost" onClick={() => handleDownloadPdf(row)} title="Download PDF">
                           <FileDown className="w-3.5 h-3.5 text-[#0E4172]" />
                         </GnotaButton>
-                        <GnotaButton
-                          size="xs"
-                          variant="ghost"
-                          onClick={() => setModalState({ open: true, mode: 'edit', donation: row })}
-                          title="Edit Donasi"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </GnotaButton>
+                        {!isVoided ? (
+                          <GnotaButton
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => {
+                              setVoidTarget(row);
+                              setVoidReason('');
+                            }}
+                            title="Batalkan (Void) Dokumen Resmi — Koreksi PRD FR-07"
+                          >
+                            <Ban className="w-3.5 h-3.5 text-[#9F2B2B]" />
+                          </GnotaButton>
+                        ) : (
+                          <GnotaButton
+                            size="xs"
+                            variant="secondary"
+                            onClick={() => setModalState({ open: true, mode: 'create', donation: row })}
+                            title="Terbitkan Ulang Donasi Pengganti"
+                          >
+                            <RotateCcw className="w-3 h-3" /> Terbitkan Ulang
+                          </GnotaButton>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -401,6 +453,41 @@ export default function DonasiKuitansiView() {
         onClose={() => setModalState({ open: false, mode: 'create', donation: null })}
         onOpenPrint={(rec) => setSelectedDonation(rec)}
       />
+
+      {/* Modal Pembatalan (Void) Dokumen Resmi — PRD FR-07 & Aturan #10 */}
+      {voidTarget && (
+        <div className="fixed inset-0 z-50 bg-[#1C1917]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E6E2D8] rounded-[12px] shadow-2 max-w-md w-full p-5 space-y-4 text-[12.5px]">
+            <div className="flex items-center justify-between border-b border-[#ECE8DF] pb-3">
+              <h3 className="font-bold text-[#9F2B2B] text-[14px]">Batalkan Dokumen Resmi (Void)</h3>
+              <button type="button" onClick={() => setVoidTarget(null)} className="p-1 text-[#78716C] hover:bg-[#F2EFE8] rounded">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[#57534E] leading-relaxed">
+              Sesuai aturan akuntabilitas GNOTA, dokumen <strong>{voidTarget.kuitansiNo}</strong> tidak dapat diedit. Pembatalan akan dicatat permanen di Audit Log, lalu Anda dapat menerbitkan dokumen pengganti.
+            </p>
+            <div>
+              <label className="block font-semibold text-[#1C1917] mb-1">Alasan Pembatalan Wajib</label>
+              <textarea
+                rows={3}
+                value={voidReason}
+                onChange={(e) => setVoidReason(e.target.value)}
+                placeholder="Misal: Salah input nominal / koreksi peruntukan jenjang..."
+                className="w-full px-3 py-2 border border-[#DFDBD0] rounded-[6px] text-[12px]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#ECE8DF]">
+              <GnotaButton size="sm" variant="secondary" onClick={() => setVoidTarget(null)}>
+                Batal
+              </GnotaButton>
+              <GnotaButton size="sm" variant="danger" disabled={!voidReason.trim()} onClick={handleConfirmVoid}>
+                Konfirmasi Batalkan (Void)
+              </GnotaButton>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

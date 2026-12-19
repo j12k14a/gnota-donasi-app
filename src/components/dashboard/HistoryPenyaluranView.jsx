@@ -159,19 +159,22 @@ export default function HistoryPenyaluranView() {
                   </td>
                   <td className="py-3 px-4 text-right font-bold">{row.closureE2Pct}%</td>
                   <td className="py-3 px-4">
-                    <button
-                      type="button"
-                      onClick={() => toggleHistoryPublish(row.id)}
-                      className="inline-flex items-center gap-1.5"
-                    >
-                      <StatusBadge status={row.publishedToWeb ? 'verified' : 'neutral'}>
-                        {row.publishedToWeb ? (
-                          <><Globe className="w-3 h-3" /> Tampil di Portal</>
-                        ) : (
-                          'Arsip Internal'
-                        )}
-                      </StatusBadge>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {row.isLocked && <StatusBadge status="info">Terkunci</StatusBadge>}
+                      <button
+                        type="button"
+                        onClick={() => toggleHistoryPublish(row.id)}
+                        className="inline-flex items-center gap-1.5"
+                      >
+                        <StatusBadge status={row.publishedToWeb ? 'verified' : 'neutral'}>
+                          {row.publishedToWeb ? (
+                            <><Globe className="w-3 h-3" /> Tampil di Portal</>
+                          ) : (
+                            'Arsip Internal'
+                          )}
+                        </StatusBadge>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -6,7 +6,7 @@ import { GnotaButton, StatusBadge } from '../ui/GnotaPrimitives';
 import { Download } from 'lucide-react';
 
 export default function RekonsiliasiView() {
-  const { donations, memos, showToast } = useApp();
+  const { donations, memos, featureFlags, showToast } = useApp();
 
   const totalIn = donations.reduce((s, d) => s + d.grossNominal, 0);
   const totalOut = memos
@@ -81,7 +81,9 @@ export default function RekonsiliasiView() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#ECE8DF] tabular-nums">
-            {rows.map((r) => (
+            {rows
+              .filter((r) => featureFlags.enableZakatAndGeneral || (r.key !== 'ZAKAT' && r.key !== 'DONASI_UMUM'))
+              .map((r) => (
               <tr key={r.key} className="hover:bg-[#EEF4FA]">
                 <td className="py-2.5 px-4">
                   <div className="font-bold text-[#1C1917]">{BUCKET_LABELS[r.key].label}</div>

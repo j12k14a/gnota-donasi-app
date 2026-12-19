@@ -12,6 +12,7 @@ import {
   initialAuditLogs,
 } from '../data/mockGnotaData';
 import { computeJunePromotionPreview, calculateDonationSplit } from '../utils/gnotaMath';
+import { DEFAULT_FEATURE_FLAGS, STAFF_ROLES, hasRolePermission } from '../config/featureFlags';
 
 const AppContext = createContext(null);
 
@@ -120,15 +121,66 @@ export function AppProvider({ children }) {
     TAHUN_AJARAN_CONFIG.map((t) => t.tahunAjaran)
   );
 
+  // Global Feature Flags (keputusan terbuka PRD v0.3)
+  const [featureFlags, setFeatureFlags] = useState(DEFAULT_FEATURE_FLAGS);
+
+  // Sesi Staf, 2FA & RBAC (FR-39) — default aktif agar preview langsung terbuka, dapat dikunci/uji per peran
+  const [staffSession, setStaffSession] = useState({
+    loggedIn: true,
+    twoFactorVerified: true,
+    user: { id: 'USR-01', nama: 'Admin Operasional GNOTA', email: 'operasional@gn-ota.or.id' },
+    role: 'SUPER_ADMIN',
+  });
+
   // In-Memory Mock State (Strictly dummy data — no external PII)
   const [schools, setSchools] = useState(initialSchools);
   const [students, setStudents] = useState(initialStudents);
   const [donors, setDonors] = useState(initialDonors);
-  const [donations, setDonations] = useState(initialDonations);
+  const [donations, setDonations] = useState(() =>
+    initialDonations.map((d) => ({
+      ...d,
+      prdStatus: d.prdStatus || 'teralokasi',
+      printLogs: d.printLogs || [],
+    }))
+  );
+  const [allocations, setAllocations] = useState(() =>
+    initialMemos.map((m, idx) => ({
+      id: `ALC-2026-${String(idx + 1).padStart(3, '0')}`,
+      kodeAlokasi: m.kodeAlokasi,
+      donationId: initialDonations.find((d) => d.kodeAlokasi === m.kodeAlokasi)?.id || initialDonations[0]?.id,
+      donorCanonicalId:
+        initialDonations.find((d) => d.kodeAlokasi === m.kodeAlokasi)?.donorCanonicalId || initialDonors[0]?.canonicalId,
+      donorNama: m.donorNama,
+      schoolNpsn: m.schoolNpsn,
+      schoolNama: m.schoolNama,
+      tahunAjaran: m.tahunAjaran || 'TA 2026/2027',
+      tahap: m.tahap || 'Tahap-1',
+      tier: m.tier,
+      studentCount: m.studentCount,
+      classBreakdown: {},
+      studentIds: m.studentIds || [],
+      status:
+        m.status === 'Terealisasi'
+          ? 'selesai'
+          : m.status === 'Siap Cair'
+            ? 'memo disetujui (terkunci)'
+            : 'MKD dicetak',
+      memoNo: m.memoNo,
+      updatedAt: m.tglMemo || '2026-07-20',
+    }))
+  );
   const [memos, setMemos] = useState(initialMemos);
   const [formE2List, setFormE2List] = useState(initialFormE2);
-  const [liaaList, setLiaaList] = useState(initialLiaa);
-  const [distributionHistory, setDistributionHistory] = useState(initialDistributionHistory);
+  const [liaaList, setLiaaList] = useState(() =>
+    initialLiaa.map((l) => ({
+      ...l,
+      deliveryLogs: l.deliveryLogs || [],
+    }))
+  );
+  const [distributionHistory, setDistributionHistory] = useState(() =>
+    initialDistributionHistory.map((h) => ({ ...h, isLocked: true }))
+  );
+  const [classPromotions, setClassPromotions] = useState([]);
   const [auditLogs, setAuditLogs] = useState(initialAuditLogs);
 
   useEffect(() => {
@@ -241,6 +293,88 @@ export function AppProvider({ children }) {
     ]);
   }, []);
 
+  const toggleFeatureFlag = useCallback(
+    (flagKey) => {
+      setFeatureFlags((prev) => {
+        const nextVal = !prev[flagKey];
+        logAuditEvent(
+          'TOGGLE_FEATURE_FLAG',
+          flagKey,
+          { [flagKey]: prev[flagKey] },
+          { [flagKey]: nextVal },
+          staffSession.user?.nama || 'Super Admin'
+        );
+        showToast(`Konfigurasi "${flagKey}" diubah menjadi ${nextVal ? 'AKTIF' : 'NONAKTIF'}.`, 'info');
+        return { ...prev, [flagKey]: nextVal };
+      });
+    },
+    [logAuditEvent, showToast, staffSession.user]
+  );
+
+  const can = useCallback(
+    (permission) => hasRolePermission(staffSession.role, permission),
+    [staffSession.role]
+  );
+
+  const switchStaffRole = useCallback(
+    (roleId) => {
+      const roleObj = STAFF_ROLES.find((r) => r.id === roleId);
+      if (!roleObj) return;
+      setStaffSession((prev) => ({
+        ...prev,
+        loggedIn: true,
+        twoFactorVerified: true,
+        role: roleId,
+        user: {
+          ...prev.user,
+          nama: `Staf ${roleObj.label}`,
+        },
+      }));
+      logAuditEvent('SWITCH_DEMO_ROLE', roleObj.label, null, { role: roleId }, 'RBAC Preview');
+      showToast(`Peran aktif beralih ke ${roleObj.label}.`, 'info');
+    },
+    [logAuditEvent, showToast]
+  );
+
+  const logoutStaff = useCallback(() => {
+    setStaffSession((prev) => ({ ...prev, loggedIn: false, twoFactorVerified: false }));
+    showToast('Sesi staf dikunci. Silakan login & verifikasi 2FA kembali.', 'info');
+  }, [showToast]);
+
+  const loginStaff = useCallback(({ email, role = 'SUPER_ADMIN' }) => {
+    const roleObj = STAFF_ROLES.find((r) => r.id === role) || STAFF_ROLES[0];
+    setStaffSession({
+      loggedIn: true,
+      twoFactorVerified: false,
+      role: roleObj.id,
+      user: {
+        id: 'USR-LOGIN',
+        nama: `Staf ${roleObj.label}`,
+        email: email || 'staf@gn-ota.or.id',
+      },
+    });
+  }, []);
+
+  const verify2faStaff = useCallback(
+    (otpCode) => {
+      if (!/^\d{6}$/.test(String(otpCode || '').trim())) {
+        showToast('Masukkan 6 digit kode OTP 2FA yang valid.', 'warning');
+        return false;
+      }
+      setStaffSession((prev) => ({ ...prev, twoFactorVerified: true }));
+      logAuditEvent(
+        'STAFF_LOGIN_2FA_VERIFIED',
+        staffSession.user?.email || 'staf@gn-ota.or.id',
+        null,
+        { role: staffSession.role },
+        'Auth & 2FA'
+      );
+      showToast('Verifikasi 2FA berhasil. Selamat bertugas!', 'success');
+      return true;
+    },
+    [logAuditEvent, showToast, staffSession.role, staffSession.user]
+  );
+
   /**
    * STEP 1: Commit Master Data OTA / Donatur
    */
@@ -343,6 +477,76 @@ export function AppProvider({ children }) {
       showToast(`Dana ${target.kuitansiNo} diverifikasi Tim Keuangan & siap diterbitkan UTK.`, 'success');
     },
     [donations, logAuditEvent, showToast]
+  );
+
+  /**
+   * PRD FR-07 & Aturan #10: Dokumen resmi tidak diedit; koreksi lewat Pembatalan (Void) tercatat
+   */
+  const voidDonation = useCallback(
+    ({ donationId, reason }) => {
+      const target = donations.find((d) => d.id === donationId);
+      if (!target) return;
+      const cleanReason = String(reason || '').trim();
+      if (!cleanReason) {
+        showToast('Alasan pembatalan wajib diisi.', 'warning');
+        return;
+      }
+      const now = new Date().toISOString().split('T')[0];
+      setDonations((prev) =>
+        prev.map((d) =>
+          d.id === donationId
+            ? {
+                ...d,
+                prdStatus: 'dibatalkan',
+                status: 'Dibatalkan (Void)',
+                voidReason: cleanReason,
+                voidedAt: now,
+                voidedBy: staffSession.user?.nama || 'Tim Keuangan & Fundraising',
+              }
+            : d
+        )
+      );
+      logAuditEvent(
+        'VOID_DONASI_RESMI',
+        target.kuitansiNo,
+        { status: target.status, prdStatus: target.prdStatus || 'diinput' },
+        { prdStatus: 'dibatalkan', voidReason: cleanReason, voidedAt: now },
+        staffSession.user?.nama || 'Tim Keuangan'
+      );
+      showToast(`Dokumen ${target.kuitansiNo} dibatalkan (void) & tercatat di Audit Log.`, 'warning');
+    },
+    [donations, logAuditEvent, showToast, staffSession.user]
+  );
+
+  /**
+   * PRD FR-21: Jejak cetak dokumen (nomor, versi, siapa, kapan)
+   */
+  const recordDocumentPrint = useCallback(
+    ({ docType, docId, docNo }) => {
+      const timestamp = new Date().toLocaleString('id-ID');
+      const actor = staffSession.user?.nama || 'Staf GNOTA';
+      if (docType === 'UTK' || docType === 'KUITANSI') {
+        setDonations((prev) =>
+          prev.map((d) => {
+            if (d.id !== docId) return d;
+            const prevLogs = d.printLogs || [];
+            const version = `v${prevLogs.length + 1}`;
+            return {
+              ...d,
+              printLogs: [{ docType, docNo, version, actor, timestamp }, ...prevLogs],
+            };
+          })
+        );
+      }
+      logAuditEvent(
+        `PRINT_${docType}`,
+        docNo,
+        null,
+        { docType, actor, timestamp },
+        actor
+      );
+    },
+    [logAuditEvent, staffSession.user]
   );
 
   /**
@@ -503,33 +707,199 @@ export function AppProvider({ children }) {
   );
 
   /**
-   * STEP 4: Alokasi Eksplisit Anak Asuh ke Kode OTA (sebelum cetak Form MKD & buat Memo/FPD)
+   * STEP 4: Alokasi 2 Lapis (Lapis 1 Kuota per OTA/Sekolah/Kelas + Lapis 2 Siswa Form A-1)
    */
   const commitStudentAllocation = useCallback(
-    ({ kodeAlokasi, donorCanonicalId, schoolNpsn, studentIds }) => {
+    ({
+      allocationId,
+      donationId,
+      kodeAlokasi,
+      donorCanonicalId,
+      donorNama,
+      schoolNpsn,
+      tier,
+      studentIds,
+      classBreakdown = {},
+      status = 'draf',
+    }) => {
       const idSet = new Set(studentIds);
+      const sch = schools.find((s) => s.npsn === schoolNpsn);
+      const targetDonor = donors.find((d) => d.canonicalId === donorCanonicalId);
+
       setStudents((prev) =>
         prev.map((st) => {
           if (idSet.has(st.id)) {
             return { ...st, allocatedCode: kodeAlokasi, allocatedDonorId: donorCanonicalId };
           }
+          // Lepaskan siswa di sekolah yang sama bila sebelumnya terikat kode ini namun dihapus dari pilihan sebelum terkunci
+          if (
+            st.schoolNpsn === schoolNpsn &&
+            st.tahunAjaran === tahunAjaran &&
+            st.allocatedCode === kodeAlokasi &&
+            !idSet.has(st.id)
+          ) {
+            return { ...st, allocatedCode: null, allocatedDonorId: null };
+          }
           return st;
         })
       );
-      const sch = schools.find((s) => s.npsn === schoolNpsn);
+
+      setAllocations((prev) => {
+        const nextRec = {
+          id: allocationId || `ALC-${Date.now().toString().slice(-5)}`,
+          kodeAlokasi,
+          donationId,
+          donorCanonicalId,
+          donorNama: donorNama || targetDonor?.nama || kodeAlokasi,
+          schoolNpsn,
+          schoolNama: sch?.nama || schoolNpsn,
+          tahunAjaran,
+          tahap,
+          tier: tier || sch?.jenjang || 'SD',
+          studentCount: studentIds.length,
+          classBreakdown,
+          studentIds,
+          status,
+          updatedAt: new Date().toISOString().split('T')[0],
+        };
+        const exists = prev.some(
+          (a) => a.id === nextRec.id || (a.kodeAlokasi === kodeAlokasi && a.schoolNpsn === schoolNpsn && a.tahunAjaran === tahunAjaran)
+        );
+        if (exists) {
+          return prev.map((a) =>
+            a.id === nextRec.id || (a.kodeAlokasi === kodeAlokasi && a.schoolNpsn === schoolNpsn && a.tahunAjaran === tahunAjaran)
+              ? { ...a, ...nextRec }
+              : a
+          );
+        }
+        return [nextRec, ...prev];
+      });
+
+      // Sinkronkan status donasi (diinput / sebagian teralokasi / teralokasi)
+      if (donationId) {
+        setDonations((prev) =>
+          prev.map((d) => {
+            if (d.id !== donationId || d.prdStatus === 'dibatalkan') return d;
+            const totalAllocatedForDon = studentIds.length;
+            const nextPrdStatus =
+              totalAllocatedForDon >= (d.unitCount || 0) && d.unitCount > 0
+                ? 'teralokasi'
+                : totalAllocatedForDon > 0
+                  ? 'sebagian teralokasi'
+                  : 'diinput';
+            return { ...d, prdStatus: nextPrdStatus };
+          })
+        );
+      }
+
       logAuditEvent(
         'ALLOCATE_ANAK_ASUH_OTA',
         `${kodeAlokasi} -> ${sch?.nama || schoolNpsn}`,
         null,
-        { kodeAlokasi, schoolNpsn, allocatedStudents: studentIds.length },
-        'Tim Pusat Data & Program'
+        { kodeAlokasi, schoolNpsn, allocatedStudents: studentIds.length, status, classBreakdown },
+        staffSession.user?.nama || 'Tim Pusat Data & Program'
       );
       showToast(
-        `${studentIds.length} anak asuh di ${sch?.nama || schoolNpsn} berhasil dialokasikan ke ${kodeAlokasi}.`,
+        `${studentIds.length} anak asuh di ${sch?.nama || schoolNpsn} berhasil dialokasikan (${status}).`,
         'success'
       );
     },
-    [schools, logAuditEvent, showToast]
+    [schools, donors, tahunAjaran, tahap, logAuditEvent, showToast, staffSession.user]
+  );
+
+  /**
+   * PRD FR-17: Revisi atau pembatalan alokasi sebelum Memo disetujui (terkunci)
+   */
+  const cancelAllocation = useCallback(
+    ({ allocationId, kodeAlokasi, schoolNpsn }) => {
+      const target = allocations.find(
+        (a) => a.id === allocationId || (a.kodeAlokasi === kodeAlokasi && a.schoolNpsn === schoolNpsn)
+      );
+      if (target && (target.status === 'memo disetujui (terkunci)' || target.status === 'E2 dikirim' || target.status === 'selesai')) {
+        showToast('Alokasi sudah terkunci oleh Memo yang disetujui dan tidak dapat dibatalkan.', 'warning');
+        return;
+      }
+      setStudents((prev) =>
+        prev.map((st) =>
+          st.schoolNpsn === schoolNpsn && st.tahunAjaran === tahunAjaran && st.allocatedCode === kodeAlokasi
+            ? { ...st, allocatedCode: null, allocatedDonorId: null }
+            : st
+        )
+      );
+      setAllocations((prev) =>
+        prev.filter((a) => !(a.kodeAlokasi === kodeAlokasi && a.schoolNpsn === schoolNpsn && a.tahunAjaran === tahunAjaran))
+      );
+      logAuditEvent(
+        'CANCEL_ALLOCATION',
+        `${kodeAlokasi} -> ${schoolNpsn}`,
+        { allocatedStudents: target?.studentCount || 0 },
+        { status: 'dibatalkan' },
+        staffSession.user?.nama || 'Tim Program'
+      );
+      showToast(`Alokasi ${kodeAlokasi} pada sekolah terkait dibatalkan; siswa kembali berstatus bebas.`, 'info');
+    },
+    [allocations, tahunAjaran, logAuditEvent, showToast, staffSession.user]
+  );
+
+  /**
+   * PRD FR-25: Pengecualian blokir sekolah Form E-2 oleh peran berwenang
+   */
+  const overrideSchoolBlacklist = useCallback(
+    ({ schoolNpsn, reason }) => {
+      const cleanReason = String(reason || '').trim();
+      if (!cleanReason) {
+        showToast('Alasan pengecualian blokir wajib diisi.', 'warning');
+        return;
+      }
+      const target = schools.find((s) => s.npsn === schoolNpsn);
+      setSchools((prev) =>
+        prev.map((s) =>
+          s.npsn === schoolNpsn
+            ? {
+                ...s,
+                isBlacklisted: false,
+                statusFormA: 'Terverifikasi (Pengecualian)',
+                blacklistReason: null,
+                blacklistOverrideReason: cleanReason,
+                blacklistOverrideBy: staffSession.user?.nama || 'Penyetuju Memo',
+              }
+            : s
+        )
+      );
+      logAuditEvent(
+        'OVERRIDE_SCHOOL_BLACKLIST_E2',
+        `${target?.nama || schoolNpsn} (${schoolNpsn})`,
+        { isBlacklisted: true, reason: target?.blacklistReason },
+        { isBlacklisted: false, overrideReason: cleanReason },
+        staffSession.user?.nama || 'Penyetuju Memo'
+      );
+      showToast(`Blokir Form E-2 untuk ${target?.nama || schoolNpsn} dibuka dengan pengecualian tercatat.`, 'success');
+    },
+    [schools, logAuditEvent, showToast, staffSession.user]
+  );
+
+  /**
+   * PRD FR-28: Catat pengiriman Surat LIAA (PDF, Email, WhatsApp)
+   */
+  const recordLiaaDelivery = useCallback(
+    ({ liaaId, channel, recipient }) => {
+      const now = new Date().toLocaleString('id-ID');
+      const actor = staffSession.user?.nama || 'Tim Fundraising';
+      setLiaaList((prev) =>
+        prev.map((l) =>
+          l.id === liaaId
+            ? {
+                ...l,
+                status: 'Terkirim ke OTA',
+                deliveryLogs: [{ channel, recipient, sentAt: now, actor }, ...(l.deliveryLogs || [])],
+              }
+            : l
+        )
+      );
+      logAuditEvent('SEND_LIAA_TO_OTA', liaaId, null, { channel, recipient, sentAt: now }, actor);
+      showToast(`Pengiriman LIAA via ${channel} ke ${recipient} berhasil dicatat.`, 'success');
+    },
+    [logAuditEvent, showToast, staffSession.user]
   );
 
   /**
@@ -568,8 +938,19 @@ export function AppProvider({ children }) {
         });
       });
 
-      // Ketika Memo disetujui (Siap Cair / Terealisasi), buat record Monitoring Form E-2 untuk sekolah
+      // Ketika Memo disetujui (Siap Cair / Terealisasi), kunci alokasi & buat record Monitoring Form E-2 untuk sekolah
       if (memoRecord.status === 'Siap Cair' || memoRecord.status === 'Terealisasi') {
+        setAllocations((prev) =>
+          prev.map((a) =>
+            a.kodeAlokasi === memoRecord.kodeAlokasi && a.schoolNpsn === memoRecord.schoolNpsn
+              ? {
+                  ...a,
+                  status: memoRecord.status === 'Terealisasi' ? 'E2 dikirim' : 'memo disetujui (terkunci)',
+                  memoNo: memoRecord.memoNo,
+                }
+              : a
+          )
+        );
         setFormE2List((prev) => {
           const exists = prev.some((e2) => e2.memoNo === memoRecord.memoNo);
           if (exists) return prev;
@@ -767,8 +1148,10 @@ export function AppProvider({ children }) {
         totalOpsFee,
         totalDana,
         closureE2Pct,
-        generatedBy: 'Tim Pusat Data GNOTA',
+        generatedBy: staffSession.user?.nama || 'Tim Pusat Data GNOTA',
         generatedAt: today,
+        lockedAt: today,
+        isLocked: true,
         publishedToWeb: publishToWeb,
       };
 
@@ -805,11 +1188,12 @@ export function AppProvider({ children }) {
   );
 
   /**
-   * STEP 10: Proses Naik Kelas Bulan Juni (SD 1-6, SMP 1-3, SMA 1-3) + Reset Status Bebas
+   * STEP 10: Proses Naik Kelas Bulan Juni + Simpan Snapshot untuk Rollback (PRD FR-33)
    */
   const runJuneGradePromotion = useCallback(
     ({ fromTa, toTa }) => {
       const schoolMap = Object.fromEntries(schools.map((s) => [s.npsn, s]));
+      const previousStudentsSnapshot = students.map((st) => ({ ...st }));
       let promotedCount = 0;
       let graduatedCount = 0;
       let skippedBlacklistCount = 0;
@@ -852,23 +1236,69 @@ export function AppProvider({ children }) {
         };
       });
 
+      const batchId = `PROMO-${Date.now().toString().slice(-6)}`;
       setStudents(nextStudents);
       setAvailableYears((prev) => (prev.includes(toTa) ? prev : [toTa, ...prev]));
+      setClassPromotions((prev) => [
+        {
+          id: batchId,
+          fromTa,
+          toTa,
+          executedAt: new Date().toLocaleString('id-ID'),
+          executedBy: staffSession.user?.nama || 'Tim Pusat Data GNOTA',
+          promotedCount,
+          graduatedCount,
+          skippedBlacklistCount,
+          status: 'Selesai',
+          snapshotStudents: previousStudentsSnapshot,
+        },
+        ...prev,
+      ]);
 
       logAuditEvent(
         'PROSES_NAIK_KELAS_JUNI',
-        `${fromTa} -> ${toTa}`,
+        `${fromTa} -> ${toTa} (${batchId})`,
         { activeTa: fromTa },
-        { toTa, promotedCount, graduatedCount, skippedBlacklistCount },
-        'Tim Pusat Data GNOTA'
+        { batchId, toTa, promotedCount, graduatedCount, skippedBlacklistCount },
+        staffSession.user?.nama || 'Tim Pusat Data GNOTA'
       );
 
       showToast(
         `Naik Kelas Juni selesai: ${promotedCount} siswa naik kelas & bebas alokasi ke ${toTa}, ${graduatedCount} siswa lulus.`,
         'success'
       );
+      return batchId;
     },
-    [schools, students, logAuditEvent, showToast]
+    [schools, students, logAuditEvent, showToast, staffSession.user]
+  );
+
+  const rollbackJunePromotion = useCallback(
+    (batchId) => {
+      const targetBatch = classPromotions.find((b) => b.id === batchId);
+      if (!targetBatch || targetBatch.status === 'Dibatalkan') return;
+      setStudents(targetBatch.snapshotStudents);
+      setClassPromotions((prev) =>
+        prev.map((b) =>
+          b.id === batchId
+            ? {
+                ...b,
+                status: 'Dibatalkan',
+                rolledBackAt: new Date().toLocaleString('id-ID'),
+                rolledBackBy: staffSession.user?.nama || 'Tim Pusat Data GNOTA',
+              }
+            : b
+        )
+      );
+      logAuditEvent(
+        'ROLLBACK_NAIK_KELAS_JUNI',
+        batchId,
+        { toTa: targetBatch.toTa, promotedCount: targetBatch.promotedCount },
+        { restoredTa: targetBatch.fromTa, status: 'Dibatalkan' },
+        staffSession.user?.nama || 'Tim Pusat Data GNOTA'
+      );
+      showToast(`Batch Naik Kelas ${batchId} berhasil dibatalkan (rollback) & data siswa dipulihkan.`, 'warning');
+    },
+    [classPromotions, logAuditEvent, showToast, staffSession.user]
   );
 
   return (
@@ -883,6 +1313,14 @@ export function AppProvider({ children }) {
         copyToClipboard,
         toast,
         showToast,
+        featureFlags,
+        toggleFeatureFlag,
+        staffSession,
+        can,
+        switchStaffRole,
+        logoutStaff,
+        loginStaff,
+        verify2faStaff,
         tahunAjaran,
         setTahunAjaran,
         availableYears,
@@ -898,6 +1336,8 @@ export function AppProvider({ children }) {
         setDonors,
         donations,
         setDonations,
+        allocations,
+        setAllocations,
         memos,
         setMemos,
         formE2List,
@@ -907,17 +1347,24 @@ export function AppProvider({ children }) {
         distributionHistory,
         generateYearlyHistory,
         toggleHistoryPublish,
+        classPromotions,
+        rollbackJunePromotion,
         auditLogs,
         logAuditEvent,
         commitMasterOta,
         commitDonasiUtk,
+        voidDonation,
+        recordDocumentPrint,
         submitPublicDonation,
         verifyDonationKeuangan,
         commitFormA1,
         commitStudentAllocation,
+        cancelAllocation,
+        overrideSchoolBlacklist,
         commitMemoKetua,
         commitFormE2,
         commitSuratLiaa,
+        recordLiaaDelivery,
         runJuneGradePromotion,
       }}
     >

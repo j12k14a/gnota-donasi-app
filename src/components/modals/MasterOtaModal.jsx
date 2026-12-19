@@ -20,6 +20,8 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
         telepon: initialDonor.telepon || '',
         alamat: initialDonor.alamat || '',
         kota: initialDonor.kota || '',
+        wilayah: initialDonor.wilayah || initialDonor.kota || '',
+        catatan: initialDonor.catatan || '',
         kodeAlokasi: initialDonor.kodeAlokasi || '',
         totalKomitmen: initialDonor.totalKomitmen || 0,
         employees: initialDonor.employees ? initialDonor.employees.map((e) => ({ ...e })) : [],
@@ -29,12 +31,14 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
     return {
       canonicalId: `OTA-IND-${seq}`,
       nama: '',
-      kategori: 'INDIVIDU',
+      kategori: 'PERORANGAN',
       pic: '',
       email: '',
       telepon: '',
       alamat: '',
       kota: '',
+      wilayah: '',
+      catatan: '',
       kodeAlokasi: `OTA26${seq}`,
       totalKomitmen: 0,
       employees: [],
@@ -71,6 +75,20 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
   const isDirty = JSON.stringify(initialSnap) !== JSON.stringify(form);
   const canProceed = Boolean(form.nama.trim() && form.email.trim() && form.telepon.trim() && form.kodeAlokasi.trim());
 
+  // PRD FR-02: Peringatan duplikat nama / email / telepon OTA
+  const duplicateCandidates = useMemo(() => {
+    const cleanName = form.nama.trim().toLowerCase();
+    const cleanEmail = form.email.trim().toLowerCase();
+    const cleanPhone = form.telepon.replace(/\D/g, '');
+    return donors.filter((d) => {
+      if (d.canonicalId === form.canonicalId) return false;
+      const sameName = cleanName.length >= 3 && d.nama.toLowerCase() === cleanName;
+      const sameEmail = cleanEmail.length >= 5 && (d.email || '').toLowerCase() === cleanEmail;
+      const samePhone = cleanPhone.length >= 8 && (d.telepon || '').replace(/\D/g, '') === cleanPhone;
+      return sameName || sameEmail || samePhone;
+    });
+  }, [donors, form.canonicalId, form.nama, form.email, form.telepon]);
+
   const diffRows = useMemo(
     () =>
       computeFieldDiffs(initialSnap, form, [
@@ -96,6 +114,8 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
       telepon: form.telepon.trim(),
       alamat: form.alamat.trim() || '—',
       kota: form.kota.trim() || 'Jakarta',
+      wilayah: form.wilayah.trim() || form.kota.trim() || 'DKI Jakarta',
+      catatan: form.catatan.trim(),
       kodeAlokasi: form.kodeAlokasi.trim().toUpperCase(),
       totalKomitmen: Number(form.totalKomitmen) || 0,
       ...(form.kategori === 'PAYROLL_UMBRELLA' ? { employees: form.employees } : {}),
@@ -153,9 +173,12 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
               onChange={(e) => handleCategoryChange(e.target.value)}
               className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white"
             >
-              <option value="INDIVIDU">OTA Perorangan (Individu)</option>
-              <option value="CSR_LANGSUNG">OTA Perusahaan / Badan (CSR Langsung)</option>
-              <option value="PAYROLL_UMBRELLA">OTA Payroll Karyawan (Kolektif Korporasi)</option>
+              <option value="PERORANGAN">Perorangan (Individu)</option>
+              <option value="INDIVIDU">Perorangan (Individu — Legacy)</option>
+              <option value="PERUSAHAAN">Perusahaan</option>
+              <option value="BADAN_ORGANISASI">Badan / Organisasi</option>
+              <option value="CSR_LANGSUNG">Perusahaan / CSR Langsung</option>
+              <option value="PAYROLL_UMBRELLA">Perusahaan — Payroll Karyawan</option>
             </select>
           </div>
           <GnotaInput
@@ -205,12 +228,30 @@ export default function MasterOtaModal({ isOpen, mode = 'create', initialDonor =
           />
         </div>
 
-        <GnotaInput
-          label={<span>Alamat Lengkap OTA (Untuk Kuitansi &amp; Korespondensi) <ModifiedTag visible={form.alamat !== initialSnap.alamat} /></span>}
-          value={form.alamat}
-          onChange={(e) => setForm({ ...form, alamat: e.target.value })}
-          placeholder="Jl. Contoh Raya No. 12, Kel. Kebayoran..."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <GnotaInput
+            label={<span>Alamat Lengkap OTA (Untuk Kuitansi &amp; Korespondensi) <ModifiedTag visible={form.alamat !== initialSnap.alamat} /></span>}
+            value={form.alamat}
+            onChange={(e) => setForm({ ...form, alamat: e.target.value })}
+            placeholder="Jl. Contoh Raya No. 12, Kel. Kebayoran..."
+          />
+          <GnotaInput
+            label="Wilayah / Catatan Khusus OTA"
+            value={form.catatan}
+            onChange={(e) => setForm({ ...form, catatan: e.target.value })}
+            placeholder="Misal: Preferensi wilayah 3T / catatan korespondensi"
+          />
+        </div>
+
+        {duplicateCandidates.length > 0 && (
+          <div className="p-3 rounded-[8px] bg-[#FDF6E9] border border-[#EED3A7] text-[#9A5B13] text-[12px]">
+            <div className="font-bold">Peringatan Kemungkinan Duplikat OTA (FR-02)</div>
+            <div className="mt-0.5">
+              Ditemukan kesamaan nama/email/telepon dengan:{' '}
+              {duplicateCandidates.map((c) => `${c.nama} (${c.canonicalId})`).join(', ')}.
+            </div>
+          </div>
+        )}
 
         {form.kategori === 'PAYROLL_UMBRELLA' && (
           <div className="border border-[#E6E2D8] rounded-[8px] overflow-hidden">

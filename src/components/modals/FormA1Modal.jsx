@@ -40,10 +40,20 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
         jenjang: initialSchool.jenjang,
         ...ids,
         alamat: initialSchool.alamat || '',
+        dusun: initialSchool.dusun || '',
+        rtRw: initialSchool.rtRw || '',
+        desa: initialSchool.desa || '',
         kodePos: initialSchool.kodePos || '',
         telp: initialSchool.telp || '',
+        emailSekolah: initialSchool.emailSekolah || '',
+        statusSekolah: initialSchool.statusSekolah || 'Negeri',
         kepalaSekolah: initialSchool.kepalaSekolah,
         rekening: initialSchool.rekening,
+        kantorPosTerdekat: initialSchool.kantorPosTerdekat || '',
+        jumlahLembarA1: initialSchool.jumlahLembarA1 || 1,
+        tanggalPendataan: initialSchool.tanggalPendataan || initialSchool.submittedAt || new Date().toISOString().split('T')[0],
+        signedFormAFile: initialSchool.signedFormAFile || '',
+        totalRegisteredStudents: initialSchool.totalRegisteredStudents || schoolStudents.length,
         muslimOnlyEligible: Boolean(initialSchool.muslimOnlyEligible),
         statusFormA: initialSchool.statusFormA || 'Terverifikasi',
         isBlacklisted: Boolean(initialSchool.isBlacklisted),
@@ -64,10 +74,20 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
       regencyId: defReg,
       districtId: defDist,
       alamat: '',
+      dusun: '',
+      rtRw: '',
+      desa: '',
       kodePos: '',
       telp: '',
+      emailSekolah: '',
+      statusSekolah: 'Negeri',
       kepalaSekolah: '',
       rekening: '',
+      kantorPosTerdekat: '',
+      jumlahLembarA1: 1,
+      tanggalPendataan: new Date().toISOString().split('T')[0],
+      signedFormAFile: '',
+      totalRegisteredStudents: 0,
       muslimOnlyEligible: false,
       statusFormA: 'Terverifikasi',
       isBlacklisted: false,
@@ -129,10 +149,20 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
       districtId: form.districtId,
       kecamatan: names.kecamatan,
       alamat: form.alamat.trim() || '—',
+      dusun: form.dusun.trim(),
+      rtRw: form.rtRw.trim(),
+      desa: form.desa.trim(),
       kodePos: form.kodePos.trim() || '—',
       telp: form.telp.trim() || '—',
+      emailSekolah: form.emailSekolah.trim(),
+      statusSekolah: form.statusSekolah,
       kepalaSekolah: form.kepalaSekolah.trim() || 'Kepala Sekolah',
       rekening: form.rekening.trim() || 'Belum diisi',
+      kantorPosTerdekat: form.kantorPosTerdekat.trim(),
+      jumlahLembarA1: Number(form.jumlahLembarA1) || 1,
+      tanggalPendataan: form.tanggalPendataan,
+      signedFormAFile: form.signedFormAFile.trim(),
+      totalRegisteredStudents: Number(form.totalRegisteredStudents) || normalizedStudents.length,
       tahunAjaran,
       tahap,
       statusFormA: form.isBlacklisted ? 'Diblokir E-2' : form.statusFormA,
@@ -293,12 +323,18 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <GnotaInput
-            label="Alamat Lengkap Sekolah"
+            label="Alamat Jalan / Nomor Sekolah"
             value={form.alamat}
             onChange={(e) => setForm({ ...form, alamat: e.target.value })}
             placeholder="Jl. Pendidikan..."
+          />
+          <GnotaInput
+            label="Dusun / RT / RW / Desa"
+            value={form.desa}
+            onChange={(e) => setForm({ ...form, desa: e.target.value })}
+            placeholder="Ds. Sukamaju, RT 02/01"
           />
           <GnotaInput
             label="Nomor Telepon / HP Sekolah"
@@ -308,11 +344,43 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
             tabular
           />
           <GnotaInput
-            label="Kode Pos"
-            value={form.kodePos}
-            onChange={(e) => setForm({ ...form, kodePos: e.target.value })}
-            placeholder="53255"
+            label="Email Sekolah & Kode Pos"
+            value={form.emailSekolah}
+            onChange={(e) => setForm({ ...form, emailSekolah: e.target.value })}
+            placeholder="sdn@sekolah.sch.id"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label className="block font-semibold text-[#1C1917] mb-1">Status Sekolah</label>
+            <select
+              value={form.statusSekolah}
+              onChange={(e) => setForm({ ...form, statusSekolah: e.target.value })}
+              className="w-full px-2.5 py-1.5 border border-[#ECE8DF] rounded-[4px] bg-white"
+            >
+              <option value="Negeri">Negeri</option>
+              <option value="Swasta">Swasta</option>
+            </select>
+          </div>
+          <GnotaInput
+            label="Kantor Pos Terdekat"
+            value={form.kantorPosTerdekat}
+            onChange={(e) => setForm({ ...form, kantorPosTerdekat: e.target.value })}
+            placeholder="Kantor Pos Kec..."
+          />
+          <GnotaInput
+            label="Jumlah Lembar A-1 & Total Siswa Terdaftar"
+            type="number"
+            value={form.jumlahLembarA1}
+            onChange={(e) => setForm({ ...form, jumlahLembarA1: Number(e.target.value) })}
             tabular
+          />
+          <GnotaInput
+            label="Tanggal Pendataan & Scan Form A/A-1"
+            value={form.signedFormAFile}
+            onChange={(e) => setForm({ ...form, signedFormAFile: e.target.value })}
+            placeholder="SCAN_FORM_A_A1.pdf"
           />
         </div>
 
@@ -326,6 +394,13 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
             label="No. Rekening Resmi Sekolah"
             value={form.rekening}
             onChange={(e) => setForm({ ...form, rekening: e.target.value })}
+            tabular
+          />
+          <GnotaInput
+            label="Kode Pos"
+            value={form.kodePos}
+            onChange={(e) => setForm({ ...form, kodePos: e.target.value })}
+            placeholder="53255"
             tabular
           />
           <label className="flex items-center gap-2 text-[11.5px] font-semibold text-[#1C1917] pb-2 cursor-pointer">
@@ -445,11 +520,17 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
       >
         {editingStudent && (
           <div className="space-y-3 text-[12px]">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <GnotaInput
                 label="Nama Lengkap Anak Asuh"
                 value={editingStudent.nama}
                 onChange={(e) => setEditingStudent({ ...editingStudent, nama: e.target.value })}
+              />
+              <GnotaInput
+                label="Nama Panggilan"
+                value={editingStudent.namaPanggilan || ''}
+                onChange={(e) => setEditingStudent({ ...editingStudent, namaPanggilan: e.target.value })}
+                placeholder="Nama panggilan"
               />
               <GnotaInput
                 label="NISN / NIK Siswa"
@@ -458,6 +539,12 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                 tabular
               />
             </div>
+            <GnotaInput
+              label="Tempat Lahir"
+              value={editingStudent.tempatLahir || ''}
+              onChange={(e) => setEditingStudent({ ...editingStudent, tempatLahir: e.target.value })}
+              placeholder="Kota / Kabupaten kelahiran"
+            />
             <div className="grid grid-cols-4 gap-2">
               <div>
                 <label className="block font-semibold mb-1">Kelas ({form.jenjang})</label>
@@ -509,11 +596,18 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-2">
               <GnotaInput
                 label="Nama Ayah"
                 value={editingStudent.namaAyah || ''}
                 onChange={(e) => setEditingStudent({ ...editingStudent, namaAyah: e.target.value })}
+              />
+              <GnotaInput
+                label="Umur Ayah"
+                type="number"
+                value={editingStudent.umurAyah || ''}
+                onChange={(e) => setEditingStudent({ ...editingStudent, umurAyah: e.target.value })}
+                tabular
               />
               <GnotaInput
                 label="Pekerjaan Ayah / Ortu"
@@ -522,16 +616,37 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                 onChange={(e) => setEditingStudent({ ...editingStudent, pekerjaanOrtu: e.target.value })}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-2">
               <GnotaInput
                 label="Nama Ibu"
                 value={editingStudent.namaIbu || ''}
                 onChange={(e) => setEditingStudent({ ...editingStudent, namaIbu: e.target.value })}
               />
               <GnotaInput
+                label="Umur Ibu"
+                type="number"
+                value={editingStudent.umurIbu || ''}
+                onChange={(e) => setEditingStudent({ ...editingStudent, umurIbu: e.target.value })}
+                tabular
+              />
+              <GnotaInput
                 label="Pekerjaan Ibu"
                 value={editingStudent.pekerjaanIbu || 'IRT'}
                 onChange={(e) => setEditingStudent({ ...editingStudent, pekerjaanIbu: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <GnotaInput
+                label="Alamat Orang Tua (No/RT/RW/Desa/Kec)"
+                value={editingStudent.alamatOrtu || ''}
+                onChange={(e) => setEditingStudent({ ...editingStudent, alamatOrtu: e.target.value })}
+                placeholder="RT 01/RW 02, Desa..."
+              />
+              <GnotaInput
+                label="Catatan Tambahan Form A-1"
+                value={editingStudent.catatan || ''}
+                onChange={(e) => setEditingStudent({ ...editingStudent, catatan: e.target.value })}
+                placeholder="Catatan kondisi keluarga / yatim"
               />
             </div>
             <div className="flex flex-wrap gap-4 pt-1">
@@ -555,7 +670,7 @@ export default function FormA1Modal({ isOpen, mode = 'create', initialSchool = n
                   checked={Boolean(editingStudent.hasPipPkh)}
                   onChange={(e) => setEditingStudent({ ...editingStudent, hasPipPkh: e.target.checked })}
                 />
-                Penerima Beasiswa PIP / PKH (Blokir SOP)
+                Penerima Beasiswa Sumber Lain (PIP / PKH / Lainnya — Blokir SOP)
               </label>
             </div>
           </div>

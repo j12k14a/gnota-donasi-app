@@ -19,21 +19,48 @@ export default function MatchingOtaWorkspace() {
   const {
     donors,
     donations,
+    allocations,
     schools,
     students,
     tahunAjaran,
     commitStudentAllocation,
+    cancelAllocation,
     showToast,
   } = useApp();
 
-  const [selectedDonId, setSelectedDonId] = useState(donations[0]?.id || '');
+  const activeDonations = useMemo(
+    () => donations.filter((d) => d.prdStatus !== 'dibatalkan'),
+    [donations]
+  );
+
+  const [selectedDonId, setSelectedDonId] = useState(activeDonations[0]?.id || '');
   const [selectedSchoolNpsn, setSelectedSchoolNpsn] = useState(schools[0]?.npsn || '');
   const [checkedIds, setCheckedIds] = useState([]);
   const [memoModal, setMemoModal] = useState({ open: false, presetMatch: null });
 
-  const activeDonation = donations.find((d) => d.id === selectedDonId) || donations[0];
+  const activeDonation = activeDonations.find((d) => d.id === selectedDonId) || activeDonations[0];
   const activeDonor = donors.find((dn) => dn.canonicalId === activeDonation?.donorCanonicalId);
   const activeSchool = schools.find((s) => s.npsn === selectedSchoolNpsn) || schools[0];
+
+  const currentAllocation = useMemo(
+    () =>
+      allocations.find(
+        (a) =>
+          a.kodeAlokasi === activeDonation?.kodeAlokasi &&
+          a.schoolNpsn === activeSchool?.npsn &&
+          a.tahunAjaran === tahunAjaran
+      ),
+    [allocations, activeDonation, activeSchool, tahunAjaran]
+  );
+
+  const isAllocationLocked = Boolean(
+    currentAllocation &&
+      (currentAllocation.status === 'memo disetujui (terkunci)' ||
+        currentAllocation.status === 'E2 dikirim' ||
+        currentAllocation.status === 'selesai')
+  );
+  const tierMismatch = Boolean(activeDonation && activeSchool && activeDonation.tier !== activeSchool.jenjang);
+  const exceedsQuota = Boolean(activeDonation && checkedIds.length > (activeDonation.unitCount || 0));
 
   // Hitung jumlah siswa sudah teralokasi ke kodeAlokasi aktif
   const allocatedCountForCode = useMemo(
@@ -96,21 +123,40 @@ export default function MatchingOtaWorkspace() {
     setCheckedIds(freeIds);
   };
 
-  const handleSaveAllocation = () => {
+  const handleSaveAllocation = (nextStatus = 'draf') => {
     if (!activeDonation || !activeSchool) return;
+    if (isAllocationLocked) {
+      showToast('Alokasi sudah terkunci oleh Memo yang disetujui.', 'warning');
+      return;
+    }
     if (isSchoolBlocked) {
       showToast('Sekolah diblokir E-2! Tidak dapat dialokasikan.', 'warning');
+      return;
+    }
+    if (tierMismatch) {
+      showToast(`Jenjang donasi (${activeDonation.tier}) tidak cocok dengan jenjang sekolah (${activeSchool.jenjang}).`, 'warning');
+      return;
+    }
+    if (exceedsQuota) {
+      showToast(`Jumlah pilihan (${checkedIds.length}) melebihi sisa kuota donasi (${activeDonation.unitCount} AA).`, 'warning');
       return;
     }
     if (checkedIds.length === 0) {
       showToast('Pilih minimal 1 anak asuh terlebih dahulu.', 'warning');
       return;
     }
+    const breakdownMap = Object.fromEntries(classBreakdown);
     commitStudentAllocation({
+      allocationId: currentAllocation?.id,
+      donationId: activeDonation.id,
       kodeAlokasi: activeDonation.kodeAlokasi,
       donorCanonicalId: activeDonation.donorCanonicalId,
+      donorNama: activeDonation.donorNama,
       schoolNpsn: activeSchool.npsn,
+      tier: activeSchool.jenjang,
       studentIds: checkedIds,
+      classBreakdown: breakdownMap,
+      status: nextStatus,
     });
   };
 
@@ -132,6 +178,9 @@ export default function MatchingOtaWorkspace() {
       donor: activeDonor,
       students: selectedStudentsList,
     });
+    if (!isAllocationLocked && checkedIds.length > 0) {
+      handleSaveAllocation('MKD dicetak');
+    }
     showToast(`Membuka cetak Formulir MKD (${selectedStudentsList.length} anak asuh).`, 'info');
   };
 
@@ -182,10 +231,10 @@ export default function MatchingOtaWorkspace() {
         {/* KOLOM KIRI: KANTONG DONASI OTA */}
         <div className="lg:col-span-4 bg-white border border-[#E6E2D8] rounded-[8px] shadow-1 overflow-hidden">
           <div className="px-4 py-3 bg-[#FAF8F3] border-b border-[#E6E2D8] font-bold text-[13px] text-[#1C1917]">
-            Pilih Kantong Donasi OTA ({donations.length})
+            Pilih Kantong Donasi OTA ({activeDonations.length})
           </div>
           <div className="divide-y divide-[#ECE8DF] max-h-[540px] overflow-y-auto">
-            {donations.map((don) => {
+            {activeDonations.map((don) => {
               const active = don.id === activeDonation?.id;
               const verified = don.verifikasiKeuangan === 'Terverifikasi Keuangan';
               return (
@@ -282,19 +331,52 @@ export default function MatchingOtaWorkspace() {
             <div className="bg-white border border-[#E6E2D8] rounded-[8px] shadow-1 overflow-hidden">
               <div className="px-4 py-3 border-b border-[#E6E2D8] flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F3]">
                 <div>
-                  <h3 className="text-[13px] font-bold text-[#1C1917]">
-                    Daftar Anak Asuh {activeSchool.nama} ({checkedIds.length} dipilih)
-                  </h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-[13px] font-bold text-[#1C1917]">
+                      Daftar Anak Asuh {activeSchool.nama} ({checkedIds.length} dipilih)
+                    </h3>
+                    {currentAllocation && (
+                      <StatusBadge status={isAllocationLocked ? 'verified' : 'info'}>
+                        {isAllocationLocked && <Lock className="w-3 h-3" />}
+                        Status Alokasi: {currentAllocation.status}
+                      </StatusBadge>
+                    )}
+                  </div>
                   <p className="text-[11px] text-[#78716C]">
-                    Centang siswa untuk dialokasikan ke <strong>{activeDonation?.kodeAlokasi}</strong> lalu cetak Form MKD sebagai dasar Memo &amp; FPD.
+                    Lapis 1 (Kuota {activeDonation?.unitCount || 0} AA · Jenjang {activeDonation?.tier}) → Lapis 2 (Pilih siswa bebas untuk <strong>{activeDonation?.kodeAlokasi}</strong>).
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <GnotaButton size="xs" variant="secondary" onClick={handleSelectEligibleFree} disabled={isSchoolBlocked}>
+                  <GnotaButton
+                    size="xs"
+                    variant="secondary"
+                    onClick={handleSelectEligibleFree}
+                    disabled={isSchoolBlocked || isAllocationLocked}
+                  >
                     <CheckSquare className="w-3 h-3" /> Pilih Siswa Bebas
                   </GnotaButton>
-                  <GnotaButton size="xs" variant="primary" onClick={handleSaveAllocation} disabled={isSchoolBlocked}>
-                    <CheckCircle2 className="w-3 h-3" /> Simpan Alokasi ({checkedIds.length})
+                  {currentAllocation && !isAllocationLocked && (
+                    <GnotaButton
+                      size="xs"
+                      variant="danger"
+                      onClick={() =>
+                        cancelAllocation({
+                          allocationId: currentAllocation.id,
+                          kodeAlokasi: activeDonation.kodeAlokasi,
+                          schoolNpsn: activeSchool.npsn,
+                        })
+                      }
+                    >
+                      Batal Alokasi
+                    </GnotaButton>
+                  )}
+                  <GnotaButton
+                    size="xs"
+                    variant="primary"
+                    onClick={() => handleSaveAllocation('draf')}
+                    disabled={isSchoolBlocked || isAllocationLocked}
+                  >
+                    <CheckCircle2 className="w-3 h-3" /> {isAllocationLocked ? 'Terkunci Memo' : `Simpan Alokasi (${checkedIds.length})`}
                   </GnotaButton>
                 </div>
               </div>
@@ -312,7 +394,13 @@ export default function MatchingOtaWorkspace() {
                   </thead>
                   <tbody className="divide-y divide-[#ECE8DF]">
                     {schoolStudents.map((st) => {
-                      const blockedRow = st.hasPipPkh || isSchoolBlocked || (isZakat && st.agama !== 'Islam');
+                      const otherAllocated = Boolean(st.allocatedCode && st.allocatedCode !== activeDonation?.kodeAlokasi);
+                      const blockedRow =
+                        st.hasPipPkh ||
+                        isSchoolBlocked ||
+                        isAllocationLocked ||
+                        otherAllocated ||
+                        (isZakat && st.agama !== 'Islam');
                       const isChecked = checkedIds.includes(st.id);
                       return (
                         <tr key={st.id} className={blockedRow ? 'bg-red-50/40 opacity-75' : 'hover:bg-[#EEF4FA]/40'}>
