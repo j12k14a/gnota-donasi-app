@@ -1,0 +1,65 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: gnota_app
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - gnota
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: gnota_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - gnota
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: gnota_postgres
+    environment:
+      POSTGRES_DB: gnota
+      POSTGRES_USER: gnota
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - gnota
+
+  redis:
+    image: redis:7-alpine
+    container_name: gnota_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - gnota
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: gnota_mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - gnota
+
+volumes:
+  postgres_data:
+
+networks:
+  gnota:
+    driver: bridge

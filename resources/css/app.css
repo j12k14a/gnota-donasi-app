@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    background-color: #F4F6FB;
+    color: #161D29;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-full bg-gnota-blue px-6 py-3 text-sm font-bold tracking-[0.01em] text-white transition-all duration-200 ease-expressive hover:bg-[#193F72] hover:shadow-m3 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gnota-blue disabled:opacity-50 disabled:pointer-events-none motion-reduce:transition-none motion-reduce:active:scale-100;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-full border border-gnota-border bg-gnota-surface px-5 py-2.5 text-sm font-semibold text-gnota-text transition-all duration-200 ease-expressive hover:bg-gnota-surfaceHigh active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gnota-blue motion-reduce:transition-none motion-reduce:active:scale-100;
+  }
+
+  .btn-sky {
+    @apply inline-flex items-center justify-center rounded-full bg-gnota-sky px-6 py-3 text-sm font-bold text-gnota-navy transition-all duration-200 ease-expressive hover:bg-[#93B2DC] hover:shadow-m3 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:active:scale-100;
+  }
+
+  .card {
+    @apply rounded-[26px] border border-white/70 bg-white/65 p-6 transition-all duration-200 ease-expressive;
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+      0 8px 32px rgba(18, 35, 63, 0.08),
+      0 2px 6px rgba(18, 35, 63, 0.04);
+  }
+
+  .liquid-glass {
+    @apply rounded-[28px] border border-white/80 bg-white/55;
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.4),
+      0 12px 40px rgba(18, 35, 63, 0.10),
+      0 2px 8px rgba(18, 35, 63, 0.05);
+  }
+
+  .liquid-glass-inner {
+    @apply rounded-[20px] border border-white/80 bg-white/60;
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+}
