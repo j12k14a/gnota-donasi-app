@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
+import { Menu, X } from 'lucide-react';
 
 interface SharedProps {
   auth?: { user: { id: number; name: string } | null };
@@ -13,12 +14,13 @@ interface SharedProps {
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   const { auth, settings } = usePage<SharedProps>().props;
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-gnota-text">
       {/* White sticky navbar matching gn-ota.or.id (66px) */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gnota-border/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[66px] flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[66px] flex items-center justify-between gap-2 sm:gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gnota-blue text-white font-extrabold text-sm">
               GN
@@ -37,30 +39,59 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <Link href="/cek-dokumen" className="px-3.5 py-2 rounded-full hover:bg-gnota-chip hover:text-gnota-blue transition">Cek Dokumen</Link>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             {auth?.user ? (
               <a
                 href="/staff"
-                className="px-4 py-2 rounded-full text-sm font-semibold text-gnota-navy hover:bg-gnota-chip transition hidden sm:inline-flex"
+                className="px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-gnota-navy hover:bg-gnota-chip transition hidden sm:inline-flex"
               >
                 Dashboard staf
               </a>
             ) : (
               <a
                 href="/login"
-                className="px-4 py-2 rounded-full text-sm font-semibold text-gnota-navy hover:bg-gnota-chip transition hidden sm:inline-flex"
+                className="px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-gnota-navy border border-gnota-border/80 sm:border-0 hover:bg-gnota-chip transition inline-flex"
               >
                 Masuk
               </a>
             )}
             <Link
               href="/donasi"
-              className="inline-flex items-center justify-center rounded-full bg-gnota-blue px-5 py-2.5 text-sm font-bold text-white hover:bg-gnota-navy transition shadow-sm"
+              className="inline-flex items-center justify-center rounded-full bg-gnota-blue px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-gnota-navy transition shadow-sm whitespace-nowrap"
             >
               Donasi Sekarang
             </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Buka menu navigasi"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-gnota-border text-gnota-navy hover:bg-gnota-chip transition"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-gnota-border/70 bg-white px-4 py-3 space-y-1.5 text-sm font-semibold text-gnota-text">
+            <Link href="/" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-gnota-chip">Beranda</Link>
+            <a href="/#paket" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-gnota-chip">Paket Bantuan</a>
+            <Link href="/akuntabilitas" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-gnota-chip">Akuntabilitas</Link>
+            <Link href="/penyaluran" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-gnota-chip">Penyaluran</Link>
+            <Link href="/cek-dokumen" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl hover:bg-gnota-chip">Cek Dokumen</Link>
+            <div className="pt-2 border-t border-gnota-border/60">
+              {auth?.user ? (
+                <a href="/staff" className="block px-3 py-2 rounded-xl bg-gnota-chip text-gnota-navy font-bold">
+                  Dashboard Staf
+                </a>
+              ) : (
+                <a href="/login" className="block px-3 py-2 rounded-xl bg-gnota-chip text-gnota-navy font-bold">
+                  Masuk Staf (/login)
+                </a>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       <main className="flex-1">{children}</main>
