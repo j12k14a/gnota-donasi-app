@@ -43,9 +43,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             {auth?.user ? (
               <a
                 href="/staff"
-                className="px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-gnota-navy hover:bg-gnota-chip transition hidden sm:inline-flex"
+                className="px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-gnota-navy border border-gnota-border/80 sm:border-0 hover:bg-gnota-chip transition inline-flex whitespace-nowrap"
               >
-                Dashboard staf
+                Dashboard
               </a>
             ) : (
               <a
