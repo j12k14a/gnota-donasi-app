@@ -23,7 +23,9 @@ class PrepareDatabase extends Command
                 return self::FAILURE;
             }
             // Kalau beberapa server menyala bersamaan, mereka antre; kuncinya lepas saat proses ini selesai.
+            DB::statement("set lock_timeout = '60s'");
             DB::select('select pg_advisory_lock(715517)');
+            DB::statement('set lock_timeout = 0');
             DB::statement("create schema if not exists \"{$schema}\"");
         }
 

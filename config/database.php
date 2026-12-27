@@ -92,6 +92,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => env('DB_SCHEMA', 'public'),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Batas menunggu koneksi, dalam detik (bawaan PHP 30).
+            'options' => [PDO::ATTR_TIMEOUT => 8],
         ],
 
         'sqlsrv' => [
