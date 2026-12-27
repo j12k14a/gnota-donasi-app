@@ -215,4 +215,7 @@ return [
 
     'partitioned' => env('SESSION_PARTITIONED_COOKIE', false),
 
+    // JSON lebih aman daripada format PHP (bawaan Laravel 13).
+    'serialization' => 'json',
+
 ];

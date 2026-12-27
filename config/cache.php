@@ -104,4 +104,7 @@ return [
 
     'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_cache_'),
 
+    // Isi cache tidak boleh memuat objek PHP (pengaman bawaan Laravel 13).
+    'serializable_classes' => false,
+
 ];
