@@ -65,7 +65,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               href="/donasi"
               className="inline-flex items-center justify-center rounded-full bg-gnota-blue px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-gnota-navy transition shadow-sm whitespace-nowrap"
             >
-              Donasi Sekarang
+              Donasi<span className="hidden sm:inline">&nbsp;Sekarang</span>
             </Link>
             <button
               type="button"
