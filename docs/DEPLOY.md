@@ -1,7 +1,7 @@
 # Deploy ke Vercel + Supabase
 
-Setiap push ke `main`: tes jalan → database Supabase dimigrasi → aplikasi naik ke Vercel.
-Kalau tes gagal, tidak ada yang naik. Selama secret di bawah belum diisi, langkah deploy dilewati.
+Semuanya diurus Vercel. Setiap push ke `main`: aplikasi dibangun → naik → tabel di Supabase disiapkan
+saat server menyala.
 
 Jangan pernah menulis kata sandi atau kunci di repo ini, karena repo-nya publik.
 
@@ -19,45 +19,27 @@ Jangan tambahkan `gnota` ke daftar *Exposed schemas*.
 
 ## 2. Vercel
 
-Jalankan di folder proyek:
-
-```bash
-npx vercel login
-npx vercel link
-```
-
-Lalu buka **Project → Settings → Environment Variables** dan isi untuk Production:
+Import repo ini di Vercel, lalu buka **Settings → Environment Variables**. Isi untuk **Production** saja:
 
 | Nama | Isi |
 |---|---|
 | `APP_KEY` | hasil `php artisan key:generate --show` (sekali saja, jangan diganti lagi) |
 | `APP_URL` | alamat situsnya, mis. `https://nama-proyek.vercel.app` |
 | `DB_URL` | alamat Session pooler dari langkah 1 |
+| `ADMIN_EMAIL` | email Super Admin pertama |
+| `ADMIN_PASSWORD` | kata sandi awal, minimal 12 karakter |
 | `AWS_ACCESS_KEY_ID` | access key ID Storage |
 | `AWS_SECRET_ACCESS_KEY` | secret Storage |
 | `AWS_DEFAULT_REGION` | region dari halaman S3 |
 | `AWS_ENDPOINT` | endpoint dari halaman S3 |
 | `AWS_BUCKET` | `gnota` |
 
-Setelan lain sudah ada di `Dockerfile.vercel`.
+Setelan lain sudah ada di `Dockerfile.vercel`. Setiap kali nilainya diubah, klik **Deployments → Redeploy**.
 
-## 3. GitHub
+`ADMIN_*` hanya dipakai saat database masih kosong. Setelah login pertama dan mengganti kata sandi,
+keduanya boleh dihapus. Akun contoh di README tidak dibuat di server online.
 
-Buka **Settings → Secrets and variables → Actions** dan isi:
-
-| Nama | Isi |
-|---|---|
-| `VERCEL_TOKEN` | token dari Vercel → Account Settings → Tokens |
-| `VERCEL_ORG_ID` | `orgId` di `.vercel/project.json` |
-| `VERCEL_PROJECT_ID` | `projectId` di `.vercel/project.json` |
-| `DB_URL` | sama dengan yang di Vercel |
-| `ADMIN_EMAIL` | email Super Admin pertama |
-| `ADMIN_PASSWORD` | kata sandi awal, minimal 12 karakter |
-
-`ADMIN_*` hanya dipakai saat database masih kosong, dan kata sandinya wajib diganti waktu login pertama.
-Akun contoh di README tidak dibuat di server online.
-
-Terakhir: **Actions → Deploy ke Vercel → Run workflow**, atau push ke `main`.
+Kalau halamannya error, buka **Logs** di Vercel dan cari `SETELAN BELUM DIISI` atau `production.ERROR`.
 
 ## Yang perlu diketahui
 

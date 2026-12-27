@@ -3,7 +3,7 @@
 Aplikasi web full-stack untuk mengelola siklus 10 tahap Yayasan GNOTA: data OTA, donasi & buku besar 5 kantong, sekolah & siswa (Form A / A-1), alokasi, dokumen resmi PDF (UTK, Kuitansi, MKD, Memo, E-2, LIAA), pengembalian E-2 (satu form per sekolah per tahap), history agregat publik, dan naik kelas tahunan.
 
 ## Stack
-- **Backend**: Laravel 13, PHP 8.6, PostgreSQL 16 (atau SQLite untuk dev/tes lokal), Redis
+- **Backend**: Laravel 13, PHP 8.6, PostgreSQL di Supabase, Redis (hanya Docker Compose)
 - **Frontend**: Inertia.js, React 18, TypeScript, Tailwind CSS 3, Vite 5
 - **Paket utama**: `spatie/laravel-permission`, `laravel/fortify` (2FA TOTP wajib staf), `barryvdh/laravel-dompdf`
 
@@ -12,8 +12,10 @@ Aplikasi web full-stack untuk mengelola siklus 10 tahap Yayasan GNOTA: data OTA,
 cd C:\Code\gnota-donasi-app
 composer install
 npm install
+copy .env.example .env
 php artisan key:generate
-php artisan migrate --seed
+# isi DB_URL di .env dengan alamat Session pooler Supabase, lalu:
+php artisan gnota:siapkan-database
 npm run build
 php artisan serve
 ```
@@ -40,7 +42,7 @@ Pendaftaran publik (`/register`) ditutup. Super Admin membuat akun di `/staff/ak
 
 ## Variabel Lingkungan Penting
 - `APP_KEY`, `APP_URL`, `APP_ENV`, `APP_DEBUG`
-- `DB_CONNECTION` (`pgsql` / `sqlite`), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
+- `DB_CONNECTION=pgsql`, `DB_URL` (Session pooler Supabase), `DB_SCHEMA` (`gnota` untuk online, `gnota_lokal` untuk lokal), `DB_SSLMODE`
 - `REDIS_HOST`, `QUEUE_CONNECTION`, `CACHE_STORE`
 - `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM_ADDRESS`
 
@@ -48,7 +50,7 @@ Pendaftaran publik (`/register`) ditutup. Super Admin membuat akun di `/staff/ak
 ```powershell
 php artisan test
 ```
-Semua tes memakai SQLite `:memory:` (`phpunit.xml`) sehingga tidak mengganggu database lokal.
+Semua tes memakai SQLite `:memory:` (`phpunit.xml`) sehingga tidak menyentuh Supabase.
 
 ## Deploy
 

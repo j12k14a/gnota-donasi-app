@@ -47,4 +47,4 @@ ENV PORT=80 \
     QUEUE_CONNECTION=sync \
     TRUSTED_PROXIES=*
 USER www-data
-CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
+CMD ["sh", "docker/vercel/start.sh"]

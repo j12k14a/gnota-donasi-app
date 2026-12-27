@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-/** Dijalankan sebelum setiap deploy; aman diulang. */
+/** Dijalankan setiap kali server online menyala; aman diulang. */
 class PrepareDatabase extends Command
 {
     protected $signature = 'gnota:siapkan-database';
@@ -22,6 +22,8 @@ class PrepareDatabase extends Command
 
                 return self::FAILURE;
             }
+            // Kalau beberapa server menyala bersamaan, mereka antre; kuncinya lepas saat proses ini selesai.
+            DB::select('select pg_advisory_lock(715517)');
             DB::statement("create schema if not exists \"{$schema}\"");
         }
 
