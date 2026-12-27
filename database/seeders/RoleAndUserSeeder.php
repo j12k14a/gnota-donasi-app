@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -28,6 +29,13 @@ class RoleAndUserSeeder extends Seeder
             Role::firstOrCreate(['name' => $roleName]);
         }
 
+        // Akun contoh kata sandinya tertulis di README, jadi tidak pernah dibuat di server online.
+        if (app()->isProduction()) {
+            $this->createFirstAdmin();
+
+            return;
+        }
+
         $demoUsers = [
             ['name' => 'Admin Contoh', 'email' => 'admin@gnota.example', 'role' => 'Super Admin'],
             ['name' => 'Staf Fundraising', 'email' => 'fundraising@gnota.example', 'role' => 'Fundraising'],
@@ -49,5 +57,22 @@ class RoleAndUserSeeder extends Seeder
             );
             $user->syncRoles([$data['role']]);
         }
+    }
+
+    private function createFirstAdmin(): void
+    {
+        if (User::exists()) {
+            return;
+        }
+
+        $email = Str::lower(trim((string) getenv('ADMIN_EMAIL')));
+        $password = (string) getenv('ADMIN_PASSWORD');
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 12) {
+            throw new \RuntimeException('Isi ADMIN_EMAIL dan ADMIN_PASSWORD (minimal 12 karakter) untuk akun Super Admin pertama.');
+        }
+
+        $user = new User(['name' => 'Super Admin', 'email' => $email, 'password' => $password]);
+        $user->forceFill(['must_change_password' => true, 'email_verified_at' => now()])->save();
+        $user->syncRoles(['Super Admin']);
     }
 }

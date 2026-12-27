@@ -97,10 +97,10 @@ class DonationController extends Controller
 
     public function downloadDocument(Document $document)
     {
-        if (! $document->pdf_path || ! Storage::disk('local')->exists($document->pdf_path)) {
+        if (! $document->pdf_path || ! Storage::exists($document->pdf_path)) {
             abort(404, 'Berkas PDF belum tersedia.');
         }
 
-        return Storage::disk('local')->download($document->pdf_path, str_replace('/', '-', $document->document_number) . '.pdf');
+        return Storage::download($document->pdf_path, str_replace('/', '-', $document->document_number) . '.pdf');
     }
 }

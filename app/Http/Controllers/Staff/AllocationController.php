@@ -100,7 +100,7 @@ class AllocationController extends Controller
 
     public function uploadSignedMemo(Memo $memo, AllocationService $service, \Illuminate\Http\Request $request)
     {
-        $request->validate(['file' => ['required', 'file', 'mimes:pdf', 'max:5120']]);
+        $request->validate(['file' => ['required', 'file', 'mimes:pdf', 'max:4096']]);
 
         try {
             $service->attachSignedMemo($memo, $request->file('file'));

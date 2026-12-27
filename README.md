@@ -49,3 +49,7 @@ Pendaftaran publik (`/register`) ditutup. Super Admin membuat akun di `/staff/ak
 php artisan test
 ```
 Semua tes memakai SQLite `:memory:` (`phpunit.xml`) sehingga tidak mengganggu database lokal.
+
+## Deploy
+
+Push ke `main` otomatis naik ke Vercel dengan database Supabase. Cara menyiapkannya ada di [docs/DEPLOY.md](docs/DEPLOY.md).

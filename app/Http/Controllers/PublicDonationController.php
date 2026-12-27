@@ -56,7 +56,7 @@ class PublicDonationController extends Controller
 
         $proofPath = null;
         if ($request->hasFile('proof')) {
-            $proofPath = $request->file('proof')->store('proofs', 'local');
+            $proofPath = $request->file('proof')->store('proofs');
         }
 
         $donation = $service->createDonation([

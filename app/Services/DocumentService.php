@@ -136,7 +136,7 @@ class DocumentService
             ], $extraData))->setPaper('a4', 'portrait');
 
             $path = "documents/{$docType}/{$document->id}-v{$document->version}.pdf";
-            Storage::disk('local')->put($path, $pdf->output());
+            Storage::put($path, $pdf->output());
             $document->update(['pdf_path' => $path]);
         }
 

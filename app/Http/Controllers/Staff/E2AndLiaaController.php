@@ -44,13 +44,13 @@ class E2AndLiaaController extends Controller
         ];
 
         if ($request->hasFile('e2_file')) {
-            $evidence['e2_file_path'] = $request->file('e2_file')->store('e2', 'local');
+            $evidence['e2_file_path'] = $request->file('e2_file')->store('e2');
         }
         if ($request->hasFile('photo')) {
-            $evidence['photo_path'] = $request->file('photo')->store('e2', 'local');
+            $evidence['photo_path'] = $request->file('photo')->store('e2');
         }
         if ($request->hasFile('receipt')) {
-            $evidence['receipt_path'] = $request->file('receipt')->store('e2', 'local');
+            $evidence['receipt_path'] = $request->file('receipt')->store('e2');
         }
 
         $e2->markReturned($e2Return, $evidence);

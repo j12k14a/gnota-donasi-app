@@ -67,7 +67,7 @@ class LiaaService
                 ])->setPaper('a4', 'portrait');
 
                 $path = "documents/LIAA/{$doc->id}-v1.pdf";
-                Storage::disk('local')->put($path, $pdf->output());
+                Storage::put($path, $pdf->output());
                 $doc->update(['pdf_path' => $path]);
             }
 

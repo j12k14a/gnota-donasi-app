@@ -237,7 +237,7 @@ class AllocationService
             throw new \LogicException('Memo belum disetujui Ketua dan Bendahara.');
         }
 
-        $path = $file->storeAs('memos/signed', "memo-{$memo->id}.pdf", 'local');
+        $path = $file->storeAs('memos/signed', "memo-{$memo->id}.pdf");
         $memo->update(['signed_pdf_path' => $path]);
 
         return $memo->fresh();

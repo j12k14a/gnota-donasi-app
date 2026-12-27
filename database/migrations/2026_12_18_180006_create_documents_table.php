@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('verify_code', 32)->unique();
             $table->unsignedInteger('version')->default(1);
             $table->string('documentable_type')->nullable();
-            $table->string('documentable_id', 64)->nullable();
+            $table->unsignedBigInteger('documentable_id')->nullable();
             $table->string('academic_year', 20)->nullable();
             $table->string('recipient_name')->nullable();
             $table->unsignedBigInteger('amount')->default(0);

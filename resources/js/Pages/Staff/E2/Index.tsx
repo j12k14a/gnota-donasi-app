@@ -44,11 +44,14 @@ function ReturnForm({ row, onDone }: { row: E2Row; onDone: () => void }) {
     { key: 'photo' as const, label: 'Foto kegiatan', accept: 'image/png,image/jpeg' },
     { key: 'receipt' as const, label: 'Bukti bayar atau pembelian', accept: '.pdf,image/png,image/jpeg' },
   ];
+  // Server online menolak kiriman di atas 4,5 MB.
+  const tooBig = files.reduce((sum, f) => sum + (form.data[f.key]?.size ?? 0), 0) > 4 * 1024 * 1024;
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (tooBig) return;
         form.post(`/staff/e2/${row.id}/kembali`, { forceFormData: true, onSuccess: onDone });
       }}
       className="grid gap-3 sm:grid-cols-2"
@@ -67,8 +70,9 @@ function ReturnForm({ row, onDone }: { row: E2Row; onDone: () => void }) {
           <input type="file" accept={f.accept} className="field" onChange={(e) => form.setData(f.key, e.target.files?.[0] ?? null)} />
         </label>
       ))}
+      {tooBig && <p role="alert" className="text-xs text-gnota-danger sm:col-span-2">Total ketiga berkas maksimal 4 MB. Perkecil fotonya dulu.</p>}
       <div className="flex items-end gap-2 sm:col-span-2">
-        <button type="submit" disabled={form.processing} className="btn-primary px-4 py-2 text-xs">Simpan, E-2 kembali</button>
+        <button type="submit" disabled={form.processing || tooBig} className="btn-primary px-4 py-2 text-xs">Simpan, E-2 kembali</button>
         <button type="button" onClick={onDone} className="btn-secondary px-4 py-2 text-xs">Batal</button>
       </div>
     </form>
