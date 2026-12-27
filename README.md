@@ -3,7 +3,7 @@
 Aplikasi web full-stack untuk mengelola siklus 10 tahap Yayasan GNOTA: data OTA, donasi & buku besar 5 kantong, sekolah & siswa (Form A / A-1), alokasi, dokumen resmi PDF (UTK, Kuitansi, MKD, Memo, E-2, LIAA), pengembalian E-2 (satu form per sekolah per tahap), history agregat publik, dan naik kelas tahunan.
 
 ## Stack
-- **Backend**: Laravel 13, PHP 8.3, PostgreSQL 16 (atau SQLite untuk dev/tes lokal), Redis
+- **Backend**: Laravel 13, PHP 8.6, PostgreSQL 16 (atau SQLite untuk dev/tes lokal), Redis
 - **Frontend**: Inertia.js, React 18, TypeScript, Tailwind CSS 3, Vite 5
 - **Paket utama**: `spatie/laravel-permission`, `laravel/fortify` (2FA TOTP wajib staf), `barryvdh/laravel-dompdf`
 
