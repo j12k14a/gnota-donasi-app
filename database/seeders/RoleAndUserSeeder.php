@@ -17,6 +17,7 @@ class RoleAndUserSeeder extends Seeder
         'Keuangan',
         'Pusat Data',
         'Ketua',
+        'Bendahara',
     ];
 
     public function run(): void
@@ -34,6 +35,7 @@ class RoleAndUserSeeder extends Seeder
             ['name' => 'Staf Keuangan', 'email' => 'keuangan@gnota.example', 'role' => 'Keuangan'],
             ['name' => 'Staf Pusat Data', 'email' => 'pusatdata@gnota.example', 'role' => 'Pusat Data'],
             ['name' => 'Ketua Yayasan', 'email' => 'ketua@gnota.example', 'role' => 'Ketua'],
+            ['name' => 'Bendahara Yayasan', 'email' => 'bendahara@gnota.example', 'role' => 'Bendahara'],
         ];
 
         foreach ($demoUsers as $data) {

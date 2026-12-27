@@ -23,13 +23,17 @@ class UpdateUserPassword implements UpdatesUserPasswords
     {
         Validator::make($input, [
             'current_password' => ['required', 'string', 'current_password:web'],
-            'password' => $this->passwordRules(),
+            'password' => [...$this->passwordRules(), 'different:current_password'],
         ], [
-            'current_password.current_password' => __('The provided password does not match your current password.'),
+            'current_password.current_password' => 'Kata sandi saat ini salah.',
+            'password.min' => 'Kata sandi baru minimal :min karakter.',
+            'password.confirmed' => 'Ulangi kata sandi baru dengan sama persis.',
+            'password.different' => 'Kata sandi baru harus berbeda dari yang sekarang.',
         ])->validateWithBag('updatePassword');
 
         $user->forceFill([
             'password' => Hash::make($input['password']),
+            'must_change_password' => false,
         ])->save();
     }
 }

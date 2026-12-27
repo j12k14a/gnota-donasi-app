@@ -16,6 +16,11 @@ class EnsureTwoFactorEnabled
             return redirect()->route('login');
         }
 
+        if ($user->must_change_password && ! $request->routeIs('staff.security.password')) {
+            return redirect()->route('staff.security.password')
+                ->with('warning', 'Ganti kata sandi sementara Anda dulu sebelum melanjutkan.');
+        }
+
         if ($user->two_factor_confirmed_at === null) {
             if ($request->routeIs('staff.security.*') || $request->routeIs('logout') || $request->is('user/*')) {
                 return $next($request);

@@ -8,7 +8,7 @@ const steps = [
   '3. Pusat Data mendata sekolah dan siswa (Form A & A-1) dengan master wilayah tetap.',
   '4. Saldo OTA terverifikasi dialokasikan ke sekolah, kelas, lalu siswa tertentu.',
   '5. Cetak Form MKD, Memo Ketua, dan FPD pengajuan dana.',
-  '6. Setelah Memo disetujui Ketua, cetak Form E-2 untuk ditandatangani sekolah.',
+  '6. Setelah Memo disetujui Ketua dan Bendahara, cetak Form E-2 untuk ditandatangani sekolah.',
   '7. Form E-2 bertanda tangan kembali bersama foto dan nota/bukti bayar.',
   '8. Laporan Identitas Anak Asuh (LIAA) dibuka setelah Form E-2 sah.',
   '9. Pusat Data meng-generate dan mengunci History Penyaluran agregat.',

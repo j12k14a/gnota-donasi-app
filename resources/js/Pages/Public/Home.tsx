@@ -42,13 +42,13 @@ export default function Home({ rates, impact }: { rates: PackageRate[]; impact?:
     <PublicLayout>
       <Head title="Beranda" />
 
-      {/* 1. Hero Section — Deep Blue #104B82 matching gn-ota.or.id */}
+      {/* 1. Hero */}
       <section className="relative overflow-hidden bg-gnota-navy text-white py-16 sm:py-20 px-4 sm:px-6">
         <div className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-gnota-blue/40 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-gnota-yellow/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-gnota-sky/15 blur-3xl" />
         <div className="relative max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
           <div className="space-y-5">
-            <span className="inline-block rounded-full bg-gnota-yellow px-4 py-1 text-xs font-extrabold text-gnota-yellowText">
+            <span className="inline-block rounded-full bg-gnota-sky px-4 py-1 text-xs font-extrabold text-gnota-navy">
               Yayasan Lembaga GNOTA
             </span>
             <h1 className="text-4xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight">
@@ -60,7 +60,7 @@ export default function Home({ rates, impact }: { rates: PackageRate[]; impact?:
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href="/donasi"
-                className="inline-flex items-center justify-center rounded-full bg-gnota-yellow px-6 py-3 text-sm font-extrabold text-gnota-yellowText hover:brightness-95 transition shadow-sm"
+                className="inline-flex items-center justify-center rounded-full bg-gnota-sky px-6 py-3 text-sm font-extrabold text-gnota-navy hover:brightness-95 transition shadow-sm"
               >
                 Donasi Sekarang
               </Link>
@@ -73,7 +73,7 @@ export default function Home({ rates, impact }: { rates: PackageRate[]; impact?:
             </div>
           </div>
 
-          <div className="liquid-glass p-6 sm:p-8 space-y-5 text-gnota-text">
+          <div className="rounded-hero bg-white p-6 sm:p-8 space-y-5 text-gnota-text">
             <div>
               <h2 className="font-extrabold text-xl text-gnota-navy">Hitung donasi</h2>
               <p className="text-xs text-gnota-muted mt-0.5">Estimasi sesuai tarif paket aktif tahun ajaran berjalan.</p>
@@ -108,7 +108,7 @@ export default function Home({ rates, impact }: { rates: PackageRate[]; impact?:
                 className="w-full rounded-2xl border border-gnota-border bg-white px-4 py-3 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-gnota-blue"
               />
             </div>
-            <div className="liquid-glass-inner p-4 flex items-center justify-between">
+            <div className="rounded-2xl bg-gnota-surfaceHigh p-4 flex items-center justify-between">
               <span className="text-sm font-semibold text-gnota-muted">Total donasi</span>
               <span className="text-2xl font-extrabold text-gnota-blue tabular-nums">{formatRupiah(total)}</span>
             </div>
@@ -156,7 +156,7 @@ export default function Home({ rates, impact }: { rates: PackageRate[]; impact?:
         <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-10 items-center">
           <div className="space-y-4">
             <h2 className="text-3xl font-extrabold text-gnota-navy">Potensi Anak Indonesia</h2>
-            <p className="inline-block rounded-lg bg-gnota-yellow px-3 py-1 text-base font-extrabold text-gnota-yellowText">
+            <p className="inline-block rounded-lg bg-gnota-sky px-3 py-1 text-base font-extrabold text-gnota-navy">
               Cerdas, Semangat, dan Ceria
             </p>
             <p className="text-gnota-muted leading-relaxed">
@@ -172,7 +172,7 @@ export default function Home({ rates, impact }: { rates: PackageRate[]; impact?:
             </div>
             <div className="w-full h-5 rounded-full overflow-hidden flex bg-white border border-gnota-border/60">
               <div className="bg-gnota-blue h-full transition-all duration-300 ease-expressive" style={{ width: `${aidPct}%` }} />
-              <div className="bg-gnota-yellow h-full transition-all duration-300 ease-expressive" style={{ width: `${opsPct}%` }} />
+              <div className="bg-gnota-sky h-full transition-all duration-300 ease-expressive" style={{ width: `${opsPct}%` }} />
             </div>
             <div className="flex flex-wrap gap-6 text-sm tabular-nums">
               <p className="flex items-center gap-2">
@@ -180,7 +180,7 @@ export default function Home({ rates, impact }: { rates: PackageRate[]; impact?:
                 <span>Hak bersih anak: <strong>{aidPct}%</strong> ({formatRupiah(activeRate?.net_aid ?? 0)})</span>
               </p>
               <p className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-gnota-yellow inline-block border border-gnota-border" />
+                <span className="w-3 h-3 rounded-full bg-gnota-sky inline-block border border-gnota-border" />
                 <span>Operasional: <strong>{opsPct}%</strong> ({formatRupiah(activeRate?.ops_fee ?? 0)})</span>
               </p>
             </div>
@@ -198,7 +198,7 @@ export default function Home({ rates, impact }: { rates: PackageRate[]; impact?:
             </div>
             <Link
               href="/penyaluran"
-              className="inline-flex items-center gap-2 rounded-full bg-gnota-yellow px-5 py-2.5 text-sm font-extrabold text-gnota-yellowText hover:brightness-95 transition self-start sm:self-auto"
+              className="inline-flex items-center gap-2 rounded-full bg-gnota-sky px-5 py-2.5 text-sm font-extrabold text-gnota-navy hover:brightness-95 transition self-start sm:self-auto"
             >
               History Penyaluran <ArrowRight className="w-4 h-4" />
             </Link>
@@ -225,7 +225,7 @@ export default function Home({ rates, impact }: { rates: PackageRate[]; impact?:
         <div className="max-w-6xl mx-auto space-y-8">
           <div className="space-y-2">
             <h2 className="text-3xl font-extrabold text-gnota-navy">Peran GNOTA & Paket Bantuan</h2>
-            <p className="inline-block rounded-lg bg-gnota-yellow px-3 py-1 text-base font-extrabold text-gnota-yellowText">
+            <p className="inline-block rounded-lg bg-gnota-sky px-3 py-1 text-base font-extrabold text-gnota-navy">
               Mendampingi Mereka Meraih Cita-Cita
             </p>
           </div>
@@ -264,7 +264,7 @@ export default function Home({ rates, impact }: { rates: PackageRate[]; impact?:
             <h2 className="text-3xl font-extrabold text-gnota-navy">Alur Donasi Sampai Laporan</h2>
             <Link
               href="/akuntabilitas"
-              className="inline-flex items-center justify-center rounded-full bg-gnota-yellow px-5 py-2.5 text-sm font-extrabold text-gnota-yellowText hover:brightness-95 transition self-start sm:self-auto"
+              className="inline-flex items-center justify-center rounded-full bg-gnota-sky px-5 py-2.5 text-sm font-extrabold text-gnota-navy hover:brightness-95 transition self-start sm:self-auto"
             >
               Lihat Semua Tahap
             </Link>

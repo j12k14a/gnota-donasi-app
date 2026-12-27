@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Allocation;
 use App\Models\Document;
-use App\Models\E2Return;
 use App\Models\LiaaReport;
 use App\Models\Setting;
 use App\Support\FormatHelper;
@@ -20,15 +19,16 @@ class LiaaService
 
     public function generate(Allocation $allocation): LiaaReport
     {
-        $e2 = E2Return::where('allocation_id', $allocation->id)->first();
+        if ($existing = LiaaReport::where('allocation_id', $allocation->id)->first()) {
+            return $existing->load('document');
+        }
+
+        // Satu Form E-2 berlaku untuk semua alokasi di sekolah dan tahap yang sama
+        $e2 = $allocation->e2Return()->first();
 
         // Rule 8: Hard-block LIAA until Form E-2 is verified as 'kembali'
         if (! $e2 || $e2->status !== 'kembali') {
             throw new LogicException('LIAA terkunci sampai Form E-2 sekolah terkait kembali dan sah.');
-        }
-
-        if ($existing = LiaaReport::where('allocation_id', $allocation->id)->first()) {
-            return $existing->load('document');
         }
 
         return DB::transaction(function () use ($allocation) {

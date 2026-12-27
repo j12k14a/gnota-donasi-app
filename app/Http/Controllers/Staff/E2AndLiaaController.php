@@ -17,7 +17,7 @@ class E2AndLiaaController extends Controller
     {
         $status = (string) $request->query('status', '');
 
-        $returns = E2Return::with(['school:id,name,npsn,e2_blocked', 'allocation.donation.donor:id,name'])
+        $returns = E2Return::with(['school:id,name,npsn,e2_blocked', 'allocations.donation.donor:id,name', 'allocations.liaaReport:id,allocation_id'])
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->latest('id')
             ->get();
@@ -28,7 +28,7 @@ class E2AndLiaaController extends Controller
         ]);
     }
 
-    public function markReturned(Request $request, Allocation $allocation, E2Service $e2)
+    public function markReturned(Request $request, E2Return $e2Return, E2Service $e2)
     {
         $validated = $request->validate([
             'received_date' => 'nullable|date',
@@ -53,18 +53,18 @@ class E2AndLiaaController extends Controller
             $evidence['receipt_path'] = $request->file('receipt')->store('e2', 'local');
         }
 
-        $e2->markReturned($allocation, $evidence);
+        $e2->markReturned($e2Return, $evidence);
 
-        return redirect()->route('staff.e2.index')->with('success', 'Form E-2 ditandai kembali dan sah. LIAA kini terbuka.');
+        return redirect()->route('staff.e2.index')->with('success', 'Form E-2 ditandai kembali dan sah. LIAA untuk semua alokasi di sekolah dan tahap ini terbuka.');
     }
 
-    public function markNotReturned(Request $request, Allocation $allocation, E2Service $e2)
+    public function markNotReturned(Request $request, E2Return $e2Return, E2Service $e2)
     {
         $validated = $request->validate([
             'reason' => 'required|string|max:300',
         ]);
 
-        $e2->markNotReturned($allocation, $validated['reason']);
+        $e2->markNotReturned($e2Return, $validated['reason']);
 
         return redirect()->route('staff.e2.index')->with('warning', 'Form E-2 ditandai tidak kembali. Sekolah diblokir untuk tahun berikutnya.');
     }

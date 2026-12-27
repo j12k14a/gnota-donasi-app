@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
+            \App\Http\Middleware\EnsureAccountActive::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
         ]);
 
@@ -23,5 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Pelanggaran aturan bisnis tampil sebagai pesan di halaman, bukan error 500.
+        $exceptions->render(function (\LogicException $e, \Illuminate\Http\Request $request) {
+            if ($e::class === \LogicException::class && ! $request->isMethod('GET') && ! $request->expectsJson()) {
+                return back()->with('error', $e->getMessage());
+            }
+        });
     })->create();

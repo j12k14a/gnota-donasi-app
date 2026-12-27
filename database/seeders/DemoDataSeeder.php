@@ -9,6 +9,7 @@ use App\Models\Province;
 use App\Models\Regency;
 use App\Models\School;
 use App\Models\Student;
+use App\Models\User;
 use App\Services\AllocationService;
 use App\Services\DonationService;
 use App\Services\E2Service;
@@ -84,6 +85,9 @@ class DemoDataSeeder extends Seeder
             ]
         );
 
+        $ketua = User::role('Ketua')->firstOrFail();
+        $bendahara = User::role('Bendahara')->firstOrFail();
+
         $donationService = app(DonationService::class);
         $allocationService = app(AllocationService::class);
 
@@ -104,8 +108,10 @@ class DemoDataSeeder extends Seeder
             $studentIds = $school->students()->take($qty)->pluck('id')->all();
             $alloc = $allocationService->allocate($donation, $school, $studentIds);
             $memo = $allocationService->createMemo($alloc);
-            $allocationService->approveMemo($memo);
-            app(E2Service::class)->markReturned($alloc, ['notes' => 'Demo E-2 sah']);
+            $allocationService->approveMemo($memo, $ketua);
+            $allocationService->approveMemo($memo, $bendahara);
+            $e2 = app(E2Service::class)->attachAllocation($alloc);
+            app(E2Service::class)->markReturned($e2, ['notes' => 'Demo E-2 sah']);
             app(LiaaService::class)->generate($alloc);
         }
 

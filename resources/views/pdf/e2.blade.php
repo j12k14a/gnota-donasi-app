@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>Form E-2 - {{ $allocation->school->name }}</title>
+    <title>Form E-2 - {{ $school->name }}</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 8.5px; color: #1B2430; }
         h1 { font-size: 12px; margin: 0 0 4px; color: #12233F; }
@@ -12,27 +12,33 @@
     </style>
 </head>
 <body>
-    <h1>FORM E-2 — Formulir Monitoring Paket Bantuan Anak Asuh</h1>
-    <p>TA {{ $allocation->academic_year }} Tahap {{ $allocation->stage }} | Sekolah: <strong>{{ $allocation->school->name }}</strong> ({{ $allocation->school->npsn }})</p>
+    <h1>FORMULIR E-2 — Formulir Monitoring Paket Bantuan Anak Asuh</h1>
+    <p>
+        TA {{ $academicYear }} | Tahap {{ ['', 'I', 'II', 'III'][$stage] ?? $stage }}<br>
+        Sekolah: <strong>{{ $school->name }}</strong> ({{ $school->npsn }})<br>
+        Alamat: {{ $school->address ?? '-' }}, Kec. {{ $school->district?->name ?? '-' }}, {{ $school->regency?->name ?? '-' }}, {{ $school->province?->name ?? '-' }}
+    </p>
     <table class="data">
         <thead>
             <tr>
-                <th>No</th><th>Nama Anak</th><th>Kelas</th><th>JK</th><th>Agama</th><th>Nama Ayah</th><th>Pekerjaan Ayah</th><th>Nama Ibu</th><th>Pekerjaan Ibu</th><th>Nama Donatur</th><th style="width:90px;">Tanda Terima</th>
+                <th>No</th><th>Nama Anak</th><th>Kelas</th><th>Usia</th><th>JK</th><th>Agama</th><th>Nama Ayah</th><th>Pekerjaan Ayah</th><th>Nama Ibu</th><th>Pekerjaan Ibu</th><th>Nama Donatur</th><th style="width:90px;">Tanda Terima</th>
             </tr>
         </thead>
         <tbody>
-            @foreach($allocation->students as $i => $s)
+            @foreach($rows as $i => $row)
+                @php($s = $row['student'])
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $s->name }}</td>
                     <td>{{ $s->grade }}</td>
+                    <td>{{ $s->birth_date?->age ?? '-' }}</td>
                     <td>{{ $s->gender }}</td>
                     <td>{{ $s->religion ?? '-' }}</td>
                     <td>{{ $s->father_name ?? '-' }}</td>
                     <td>{{ $s->father_job ?? '-' }}</td>
                     <td>{{ $s->mother_name ?? '-' }}</td>
                     <td>{{ $s->mother_job ?? '-' }}</td>
-                    <td>{{ $allocation->donation->donor->name }}</td>
+                    <td>{{ $row['donor'] }}</td>
                     <td>&nbsp;</td>
                 </tr>
             @endforeach

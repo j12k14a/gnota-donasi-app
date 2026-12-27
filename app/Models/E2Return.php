@@ -5,14 +5,16 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class E2Return extends Model
 {
     use Auditable;
 
     protected $fillable = [
-        'allocation_id',
         'school_id',
+        'academic_year',
+        'stage',
         'status',
         'due_date',
         'received_date',
@@ -27,15 +29,16 @@ class E2Return extends Model
     protected function casts(): array
     {
         return [
+            'stage' => 'integer',
             'due_date' => 'date',
             'received_date' => 'date',
             'verified_at' => 'datetime',
         ];
     }
 
-    public function allocation(): BelongsTo
+    public function allocations(): HasMany
     {
-        return $this->belongsTo(Allocation::class);
+        return $this->hasMany(Allocation::class);
     }
 
     public function school(): BelongsTo

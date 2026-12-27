@@ -11,6 +11,18 @@ interface SharedProps {
   [key: string]: unknown;
 }
 
+const linkClass = 'whitespace-nowrap rounded-full px-2 py-2 transition hover:bg-gnota-chip hover:text-gnota-blue xl:px-3.5';
+
+const navLinks = (
+  <>
+    <Link href="/" className={linkClass}>Beranda</Link>
+    <a href="/#paket" className={linkClass}>Paket</a>
+    <Link href="/akuntabilitas" className={linkClass}>Akuntabilitas</Link>
+    <Link href="/penyaluran" className={linkClass}>Penyaluran</Link>
+    <Link href="/cek-dokumen" className={linkClass}>Cek Dokumen</Link>
+  </>
+);
+
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   const { auth, settings } = usePage<SharedProps>().props;
 
@@ -29,44 +41,39 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 text-sm font-semibold text-gnota-text">
-            <Link href="/" className="px-3.5 py-2 rounded-full hover:bg-gnota-chip hover:text-gnota-blue transition">Beranda</Link>
-            <a href="/#paket" className="px-3.5 py-2 rounded-full hover:bg-gnota-chip hover:text-gnota-blue transition">Paket</a>
-            <Link href="/akuntabilitas" className="px-3.5 py-2 rounded-full hover:bg-gnota-chip hover:text-gnota-blue transition">Akuntabilitas</Link>
-            <Link href="/penyaluran" className="px-3.5 py-2 rounded-full hover:bg-gnota-chip hover:text-gnota-blue transition">Penyaluran</Link>
-            <Link href="/cek-dokumen" className="px-3.5 py-2 rounded-full hover:bg-gnota-chip hover:text-gnota-blue transition">Cek Dokumen</Link>
-          </nav>
+          <nav className="hidden lg:flex items-center text-sm font-semibold text-gnota-text">{navLinks}</nav>
 
           <div className="flex items-center gap-2.5">
             {auth?.user ? (
               <a
                 href="/staff"
-                className="px-4 py-2 rounded-full text-sm font-semibold text-gnota-navy hover:bg-gnota-chip transition hidden sm:inline-flex"
+                className="whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold text-gnota-navy hover:bg-gnota-chip transition hidden sm:inline-flex"
               >
                 Dashboard staf
               </a>
             ) : (
               <a
                 href="/login"
-                className="px-4 py-2 rounded-full text-sm font-semibold text-gnota-navy hover:bg-gnota-chip transition hidden sm:inline-flex"
+                className="whitespace-nowrap px-3 py-2 rounded-full text-sm font-semibold text-gnota-navy hover:bg-gnota-chip transition hidden sm:inline-flex"
               >
                 Masuk
               </a>
             )}
             <Link
               href="/donasi"
-              className="inline-flex items-center justify-center rounded-full bg-gnota-blue px-5 py-2.5 text-sm font-bold text-white hover:bg-gnota-navy transition shadow-sm"
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-gnota-blue px-5 py-2.5 text-sm font-bold text-white hover:bg-gnota-navy transition shadow-sm"
             >
               Donasi Sekarang
             </Link>
           </div>
         </div>
+        <nav aria-label="Menu" className="flex overflow-x-auto border-t border-gnota-border/70 px-2 py-1 text-sm font-semibold text-gnota-text lg:hidden">{navLinks}</nav>
       </header>
 
       <main className="flex-1">{children}</main>
 
-      {/* Primary brand blue footer matching gn-ota.or.id (#1C64A6) */}
-      <footer className="bg-gnota-blue text-white pt-14 pb-8 mt-12">
+      {/* Footer biru tua */}
+      <footer className="bg-gnota-navy text-white pt-14 pb-8 mt-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 grid md:grid-cols-3 gap-10 pb-10 border-b border-white/15">
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
@@ -83,7 +90,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </div>
 
           <div className="space-y-3 text-sm">
-            <p className="font-extrabold text-gnota-yellow uppercase tracking-wider text-xs">Tautan Cepat</p>
+            <p className="font-extrabold text-gnota-sky uppercase tracking-wider text-xs">Tautan Cepat</p>
             <ul className="space-y-2 text-white/90">
               <li><Link href="/donasi" className="hover:underline">Donasi Sekarang</Link></li>
               <li><Link href="/akuntabilitas" className="hover:underline">Akuntabilitas 10 Tahap</Link></li>
@@ -93,7 +100,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </div>
 
           <div className="space-y-3 text-sm tabular-nums">
-            <p className="font-extrabold text-gnota-yellow uppercase tracking-wider text-xs">Legalitas & Perizinan</p>
+            <p className="font-extrabold text-gnota-sky uppercase tracking-wider text-xs">Legalitas & Perizinan</p>
             <p className="text-white/90">Izin PUB: <strong>{settings?.pub_number ?? '-'}</strong></p>
             <p className="text-white/90">Terdaftar PSE: <strong>{settings?.pse_number ?? '-'}</strong></p>
             <p className="text-white/80 text-xs pt-2">

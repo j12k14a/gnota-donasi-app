@@ -84,7 +84,7 @@ class Phase5E2AndLiaaTest extends TestCase
         }
 
         // Mark E-2 returned -> LIAA unlocks and can be publicly verified
-        app(E2Service::class)->markReturned($allocation, ['notes' => 'Lengkap dan sah']);
+        app(E2Service::class)->markReturned(app(E2Service::class)->attachAllocation($allocation), ['notes' => 'Lengkap dan sah']);
         $liaa = app(LiaaService::class)->generate($allocation);
 
         $this->assertSame('terbit', $liaa->status);
@@ -100,7 +100,7 @@ class Phase5E2AndLiaaTest extends TestCase
         $allocation = $this->createAllocationFixture();
         $e2Service = app(E2Service::class);
 
-        $e2Service->markNotReturned($allocation, 'Melewati batas 30 hari');
+        $e2Service->markNotReturned($e2Service->attachAllocation($allocation), 'Melewati batas 30 hari');
         $this->assertTrue($allocation->school->fresh()->e2_blocked);
 
         $e2Service->overrideUnblock($allocation->school->fresh(), 'Surat susulan diterima');
