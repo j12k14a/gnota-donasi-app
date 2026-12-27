@@ -166,20 +166,55 @@ class AllocationService
         ]);
     }
 
-    public function approveMemo(Memo $memo): Memo
+    /**
+     * Memo wajib disetujui Ketua DAN Bendahara. Alokasi baru terkunci dan FPD
+     * baru dibuat setelah kedua persetujuan masuk.
+     */
+    public function approveMemo(Memo $memo, ?\App\Models\User $approver = null): Memo
     {
+        $approver ??= Auth::user();
+
+        if (! $approver) {
+            throw new \LogicException('Persetujuan memo membutuhkan pengguna yang login.');
+        }
+
         if ($memo->status === 'disetujui') {
             return $memo;
         }
 
-        return DB::transaction(function () use ($memo) {
+        $side = match (true) {
+            $approver->hasRole('Ketua') => 'ketua',
+            $approver->hasRole('Bendahara') => 'bendahara',
+            default => throw new \LogicException('Hanya Ketua dan Bendahara yang dapat menyetujui memo.'),
+        };
+
+        return DB::transaction(function () use ($memo, $approver, $side) {
+            $memo = Memo::lockForUpdate()->findOrFail($memo->id);
+
+            if ($memo->status === 'disetujui') {
+                return $memo;
+            }
+
+            if ($memo->{$side.'_approved_by'}) {
+                return $memo->fresh(['allocation', 'fpd']);
+            }
+
+            $memo->update([
+                $side.'_approved_by' => $approver->id,
+                $side.'_approved_at' => now(),
+            ]);
+
+            if (! ($memo->ketua_approved_by && $memo->bendahara_approved_by)) {
+                return $memo->fresh(['allocation', 'fpd']);
+            }
+
             $memo->update([
                 'status' => 'disetujui',
-                'approved_by' => Auth::id(),
+                'approved_by' => $approver->id,
                 'approved_at' => now(),
             ]);
 
-            // Rule 6: Lock allocation after Memo Ketua is approved
+            // Rule 6: alokasi terkunci setelah Memo disetujui Ketua dan Bendahara
             $memo->allocation->update(['status' => 'terkunci']);
 
             Fpd::firstOrCreate(
@@ -187,12 +222,52 @@ class AllocationService
                 [
                     'fpd_number' => $this->documents->nextNumber('FPD', now()),
                     'amount' => $memo->allocation->total_amount,
-                    'status' => 'siap_cair',
-                    'created_by' => Auth::id(),
+                    'status' => 'draf',
+                    'created_by' => $approver->id,
                 ]
             );
 
             return $memo->fresh(['allocation', 'fpd']);
+        });
+    }
+
+    public function attachSignedMemo(Memo $memo, \Illuminate\Http\UploadedFile $file): Memo
+    {
+        if ($memo->status !== 'disetujui') {
+            throw new \LogicException('Memo belum disetujui Ketua dan Bendahara.');
+        }
+
+        $path = $file->storeAs('memos/signed', "memo-{$memo->id}.pdf", 'local');
+        $memo->update(['signed_pdf_path' => $path]);
+
+        return $memo->fresh();
+    }
+
+    /** Alur FPD: draf -> diajukan -> siap_cair (wajib memo bertanda tangan) -> dicairkan. */
+    public function advanceFpd(Fpd $fpd): Fpd
+    {
+        return DB::transaction(function () use ($fpd) {
+            $fpd = Fpd::with('memo.allocation')->lockForUpdate()->findOrFail($fpd->id);
+
+            switch ($fpd->status) {
+                case 'draf':
+                    $fpd->update(['status' => 'diajukan']);
+                    break;
+                case 'diajukan':
+                    if (! $fpd->memo->signed_pdf_path) {
+                        throw new \LogicException('PDF memo bertanda tangan wajib diunggah sebelum FPD siap cair.');
+                    }
+                    $fpd->update(['status' => 'siap_cair']);
+                    break;
+                case 'siap_cair':
+                    $fpd->update(['status' => 'dicairkan', 'disbursed_at' => now()]);
+                    app(E2Service::class)->attachAllocation($fpd->memo->allocation);
+                    break;
+                default:
+                    throw new \LogicException('FPD sudah dicairkan.');
+            }
+
+            return $fpd->fresh('memo');
         });
     }
 }

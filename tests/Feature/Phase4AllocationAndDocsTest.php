@@ -156,11 +156,39 @@ class Phase4AllocationAndDocsTest extends TestCase
 
         // Memo creation & approval locks allocation and creates FPD
         $memo = $service->createMemo($allocation);
-        $this->actingAs($ketua)->post("/staff/memo/{$memo->id}/setujui")->assertRedirect('/staff/alokasi');
+        $bendahara = User::where('email', 'bendahara@gnota.example')->firstOrFail();
+        $bendahara->forceFill(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'), 'two_factor_confirmed_at' => now()])->save();
 
+        // Persetujuan Ketua saja belum cukup
+        $this->actingAs($ketua)->post("/staff/memo/{$memo->id}/setujui")->assertRedirect('/staff/alokasi');
+        $this->assertSame('menunggu_persetujuan', $memo->fresh()->status);
+        $this->assertNotSame('terkunci', $allocation->fresh()->status);
+        $this->assertNull($memo->fresh()->fpd);
+
+        // Super Admin tidak boleh menyetujui memo
+        $admin = User::where('email', 'admin@gnota.example')->firstOrFail();
+        $admin->forceFill(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'), 'two_factor_confirmed_at' => now()])->save();
+        $this->actingAs($admin)->post("/staff/memo/{$memo->id}/setujui")->assertForbidden();
+
+        // Bendahara melengkapi -> terkunci + FPD draf
+        $this->actingAs($bendahara)->post("/staff/memo/{$memo->id}/setujui")->assertRedirect('/staff/alokasi');
         $this->assertSame('terkunci', $allocation->fresh()->status);
         $this->assertSame('disetujui', $memo->fresh()->status);
-        $this->assertNotNull($memo->fresh()->fpd);
-        $this->assertSame('siap_cair', $memo->fresh()->fpd->status);
+        $this->assertSame('draf', $memo->fresh()->fpd->status);
+
+        // FPD: siap cair butuh PDF memo bertanda tangan
+        $fpd = $memo->fresh()->fpd;
+        $service->advanceFpd($fpd); // diajukan
+        try {
+            $service->advanceFpd($fpd->fresh());
+            $this->fail('Expected LogicException tanpa memo bertanda tangan');
+        } catch (LogicException $e) {
+            $this->assertStringContainsString('bertanda tangan', $e->getMessage());
+        }
+        $memo->fresh()->update(['signed_pdf_path' => 'memos/signed/test.pdf']);
+        $this->assertSame('siap_cair', $service->advanceFpd($fpd->fresh())->status);
+        $this->assertSame('dicairkan', $service->advanceFpd($fpd->fresh())->status);
+        $this->assertNotNull($fpd->fresh()->disbursed_at);
+        $this->assertNotNull($allocation->fresh()->e2Return);
     }
 }

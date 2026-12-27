@@ -11,6 +11,8 @@ import {
   History,
   GraduationCap,
   ShieldCheck,
+  KeyRound,
+  UserCog,
   LogOut,
   Menu,
   X,
@@ -30,7 +32,7 @@ interface PageProps {
   [key: string]: unknown;
 }
 
-const navItems = [
+const navItems: { label: string; href: string; icon: typeof Users; role?: string }[] = [
   { label: 'Dashboard', href: '/staff', icon: LayoutDashboard },
   { label: 'OTA', href: '/staff/ota', icon: Users },
   { label: 'Donasi', href: '/staff/donasi', icon: HeartHandshake },
@@ -40,11 +42,14 @@ const navItems = [
   { label: 'Pengembalian E2', href: '/staff/e2', icon: ClipboardCheck },
   { label: 'History', href: '/staff/history', icon: History },
   { label: 'Naik Kelas', href: '/staff/naik-kelas', icon: GraduationCap },
+  { label: 'Akun Staf', href: '/staff/akun', icon: UserCog, role: 'Super Admin' },
+  { label: 'Kata Sandi', href: '/staff/security/password', icon: KeyRound },
   { label: 'Keamanan 2FA', href: '/staff/security/two-factor', icon: ShieldCheck },
 ];
 
 export default function StaffLayout({ title, children }: { title: string; children: React.ReactNode }) {
-  const { auth, flash } = usePage<PageProps>().props;
+  const { auth, flash, errors } = usePage<PageProps>().props;
+  const problems = [flash?.error, ...Object.values((errors ?? {}) as Record<string, string | Record<string, string>>).flatMap((e) => (typeof e === 'string' ? [e] : Object.values(e)))].filter(Boolean);
   const currentUrl = typeof window !== 'undefined' ? window.location.pathname : '';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -66,7 +71,7 @@ export default function StaffLayout({ title, children }: { title: string; childr
         )}
       </div>
       <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-4 space-y-1">
-        {navItems.map((item) => {
+        {navItems.filter((item) => !item.role || auth.user?.roles?.includes(item.role)).map((item) => {
           const Icon = item.icon;
           const active = currentUrl === item.href;
           return (
@@ -147,6 +152,11 @@ export default function StaffLayout({ title, children }: { title: string; childr
         </header>
 
         <main className="p-4 sm:p-6 max-w-6xl w-full mx-auto space-y-4">
+          {problems.length > 0 && (
+            <div role="alert" className="rounded-xl border border-gnota-danger/30 bg-gnota-dangerContainer px-4 py-3 text-sm text-gnota-danger">
+              {problems.map((p, i) => <p key={i}>{p}</p>)}
+            </div>
+          )}
           {flash?.warning && (
             <div className="rounded-xl border border-gnota-warning/30 bg-amber-50 px-4 py-3 text-sm text-gnota-warning">
               {flash.warning}

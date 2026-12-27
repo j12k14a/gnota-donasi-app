@@ -9,6 +9,7 @@ use App\Http\Controllers\Staff\E2AndLiaaController;
 use App\Http\Controllers\Staff\HistoryAndPromotionController;
 use App\Http\Controllers\Staff\DonorController;
 use App\Http\Controllers\Staff\SchoolController;
+use App\Http\Controllers\Staff\StaffAccountController;
 use App\Http\Controllers\Staff\StudentController;
 use App\Models\AuditLog;
 use App\Models\PackageRate;
@@ -55,6 +56,15 @@ Route::middleware(['auth', '2fa.required'])->prefix('staff')->name('staff.')->gr
                 'users' => User::count(),
                 'auditLogs' => AuditLog::count(),
             ],
+            'queue' => [
+                'donationsPending' => \App\Models\Donation::where('status', 'menunggu_verifikasi')->count(),
+                'allocationsDraft' => \App\Models\Allocation::where('status', 'draf')->count(),
+                'memosWaiting' => \App\Models\Memo::where('status', 'menunggu_persetujuan')->count(),
+                'fpdActive' => \App\Models\Fpd::whereIn('status', ['draf', 'diajukan', 'siap_cair'])->count(),
+                'e2Waiting' => \App\Models\E2Return::where('status', 'menunggu')->count(),
+                'e2Overdue' => \App\Models\E2Return::where('status', 'menunggu')->whereDate('due_date', '<', now())->count(),
+                'schoolsBlocked' => \App\Models\School::where('e2_blocked', true)->count(),
+            ],
         ]);
     })->name('dashboard');
 
@@ -68,6 +78,18 @@ Route::middleware(['auth', '2fa.required'])->prefix('staff')->name('staff.')->gr
                 : null,
         ]);
     })->name('security.two-factor');
+
+    Route::get('/security/password', fn () => Inertia::render('Staff/Security/Password'))->name('security.password');
+
+    // Kelola akun staf
+    Route::middleware('role:Super Admin')->prefix('akun')->name('users.')->group(function () {
+        Route::get('/', [StaffAccountController::class, 'index'])->name('index');
+        Route::post('/', [StaffAccountController::class, 'store'])->name('store');
+        Route::put('/{user}', [StaffAccountController::class, 'update'])->name('update');
+        Route::post('/{user}/reset-sandi', [StaffAccountController::class, 'resetPassword'])->name('reset-password');
+        Route::post('/{user}/reset-2fa', [StaffAccountController::class, 'resetTwoFactor'])->name('reset-2fa');
+        Route::post('/{user}/status', [StaffAccountController::class, 'setStatus'])->name('status');
+    });
 
     // OTA (Fundraising, Program, Super Admin)
     Route::middleware('role:Super Admin|Fundraising|Program')->group(function () {
@@ -112,7 +134,7 @@ Route::middleware(['auth', '2fa.required'])->prefix('staff')->name('staff.')->gr
     });
 
     // Alokasi & Dokumen Penyaluran
-    Route::middleware('role:Super Admin|Fundraising|Program|Ketua|Keuangan')->group(function () {
+    Route::middleware('role:Super Admin|Fundraising|Program|Ketua|Bendahara|Keuangan')->group(function () {
         Route::get('/alokasi', [AllocationController::class, 'index'])->name('allocations.index');
         Route::get('/alokasi/{allocation}/mkd', [AllocationController::class, 'downloadMkd'])->name('allocations.mkd');
         Route::get('/alokasi/{allocation}/e2', [AllocationController::class, 'downloadE2'])->name('allocations.e2');
@@ -123,7 +145,12 @@ Route::middleware(['auth', '2fa.required'])->prefix('staff')->name('staff.')->gr
         Route::post('/alokasi/{allocation}/memo', [AllocationController::class, 'createMemo'])->name('allocations.memo');
     });
 
-    Route::middleware('role:Super Admin|Ketua')->group(function () {
+    Route::middleware('role:Super Admin|Fundraising|Program|Keuangan')->group(function () {
+        Route::post('/memo/{memo}/ttd', [AllocationController::class, 'uploadSignedMemo'])->name('memo.signed');
+        Route::post('/fpd/{fpd}/lanjut', [AllocationController::class, 'advanceFpd'])->name('fpd.advance');
+    });
+
+    Route::middleware('role:Ketua|Bendahara')->group(function () {
         Route::post('/memo/{memo}/setujui', [AllocationController::class, 'approveMemo'])->name('memo.approve');
     });
 
@@ -132,8 +159,8 @@ Route::middleware(['auth', '2fa.required'])->prefix('staff')->name('staff.')->gr
         Route::get('/e2', [E2AndLiaaController::class, 'index'])->name('e2.index');
     });
     Route::middleware('role:Super Admin|Pusat Data')->group(function () {
-        Route::post('/e2/{allocation}/kembali', [E2AndLiaaController::class, 'markReturned'])->name('e2.return');
-        Route::post('/e2/{allocation}/tidak-kembali', [E2AndLiaaController::class, 'markNotReturned'])->name('e2.not-return');
+        Route::post('/e2/{e2Return}/kembali', [E2AndLiaaController::class, 'markReturned'])->name('e2.return');
+        Route::post('/e2/{e2Return}/tidak-kembali', [E2AndLiaaController::class, 'markNotReturned'])->name('e2.not-return');
     });
     Route::middleware('role:Super Admin|Fundraising|Program')->group(function () {
         Route::post('/e2/{allocation}/liaa', [E2AndLiaaController::class, 'generateLiaa'])->name('e2.liaa');
@@ -157,7 +184,7 @@ Route::middleware(['auth', '2fa.required'])->prefix('staff')->name('staff.')->gr
     // Role-protected foundation endpoints (expanded in subsequent phases)
     Route::middleware('role:Super Admin')->get('/admin/settings', fn () => response()->json(['module' => 'settings']))->name('admin.settings');
     Route::middleware('role:Super Admin|Keuangan')->get('/finance/check', fn () => response()->json(['module' => 'finance']))->name('finance.check');
-    Route::middleware('role:Super Admin|Ketua')->get('/ketua/memos', fn () => response()->json(['module' => 'memos']))->name('ketua.memos');
+    Route::middleware('role:Super Admin|Ketua|Bendahara')->get('/ketua/memos', fn () => response()->json(['module' => 'memos']))->name('ketua.memos');
     Route::middleware('role:Super Admin|Pusat Data')->get('/data/regions', fn () => response()->json(['module' => 'regions']))->name('data.regions');
     Route::middleware('role:Super Admin|Fundraising|Program')->get('/ops/allocations', fn () => response()->json(['module' => 'allocations']))->name('ops.allocations');
 });

@@ -15,6 +15,7 @@ class Allocation extends Model
     protected $fillable = [
         'donation_id',
         'school_id',
+        'e2_return_id',
         'academic_year',
         'stage',
         'bucket',
@@ -58,5 +59,15 @@ class Allocation extends Model
     public function memo(): HasOne
     {
         return $this->hasOne(Memo::class);
+    }
+
+    public function e2Return(): BelongsTo
+    {
+        return $this->belongsTo(E2Return::class);
+    }
+
+    public function liaaReport(): HasOne
+    {
+        return $this->hasOne(LiaaReport::class);
     }
 }

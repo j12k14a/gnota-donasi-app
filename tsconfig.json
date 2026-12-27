@@ -5,12 +5,12 @@
     "moduleResolution": "bundler",
     "strict": true,
     "jsx": "react-jsx",
+    "types": ["vite/client"],
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["resources/js/*"]
+      "@/*": ["./resources/js/*"]
     }
   },
   "include": ["resources/js/**/*.ts", "resources/js/**/*.tsx"]

@@ -19,6 +19,11 @@ class Memo extends Model
         'status',
         'approved_by',
         'approved_at',
+        'ketua_approved_by',
+        'ketua_approved_at',
+        'bendahara_approved_by',
+        'bendahara_approved_at',
+        'signed_pdf_path',
         'created_by',
     ];
 
@@ -27,6 +32,8 @@ class Memo extends Model
         return [
             'stage' => 'integer',
             'approved_at' => 'datetime',
+            'ketua_approved_at' => 'datetime',
+            'bendahara_approved_at' => 'datetime',
         ];
     }
 

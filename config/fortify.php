@@ -162,7 +162,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Pendaftaran publik ditutup: akun staf dibuat Super Admin di /staff/akun.
         Features::resetPasswords(),
         // Features::emailVerification(),
         Features::updateProfileInformation(),

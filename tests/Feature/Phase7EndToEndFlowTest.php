@@ -97,8 +97,9 @@ class Phase7EndToEndFlowTest extends TestCase
 
         // 5. Memo Ketua created & approved -> locks allocation + creates FPD
         $memo = $allocationService->createMemo($allocation);
-        $this->actingAs($ketua);
-        $approvedMemo = $allocationService->approveMemo($memo);
+        $bendahara = \App\Models\User::where('email', 'bendahara@gnota.example')->firstOrFail();
+        $allocationService->approveMemo($memo, $ketua);
+        $approvedMemo = $allocationService->approveMemo($memo, $bendahara);
         $this->assertSame('terkunci', $allocation->fresh()->status);
         $this->assertNotNull($approvedMemo->fpd);
 
@@ -106,7 +107,7 @@ class Phase7EndToEndFlowTest extends TestCase
         $this->actingAs($program)->get("/staff/alokasi/{$allocation->id}/e2")->assertOk();
 
         // 7. Form E-2 returned
-        app(E2Service::class)->markReturned($allocation, ['notes' => 'Sah dan lengkap']);
+        app(E2Service::class)->markReturned(app(E2Service::class)->attachAllocation($allocation), ['notes' => 'Sah dan lengkap']);
 
         // 8. LIAA unlocked & publicly verifiable
         $liaa = app(LiaaService::class)->generate($allocation);
